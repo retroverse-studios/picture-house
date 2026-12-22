@@ -7,6 +7,7 @@ services:
   drop:
     build: { context: ., dockerfile: Dockerfile.drop }
     container_name: picture-house-drop
+    user: "${WHO:-1000:1000}"   # who owns the data folder: put WHO=$(id -u):$(id -g) in .env if that is not 1000
     restart: unless-stopped
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

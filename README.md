@@ -73,7 +73,7 @@ The films in this repo are a starter set. To show more, drop them into a folder 
 
 Name the file `Some Film (1931).mp4`. The title card, crop, colours and sound are worked out from it, and it joins the programme when its reels are ready. Put the same file in two folders to have it in two shows. Take it away and it leaves. A film longer than 12 minutes is shown as eight pieces of 45 seconds. One that cannot be used is left out, and `data/problems.txt` says why.
 
-`node tools/drop.mjs` watches the folders. With Docker, `docker compose -f docker-compose.yml -f docker-compose.drop.yml up --build` runs it beside the picture house, with nothing else to install.
+`node tools/drop.mjs` watches the folders. With Docker, `docker compose -f docker-compose.yml -f docker-compose.drop.yml up --build` runs it beside the picture house, with nothing else to install. It must be able to write in `data/`: if `id -u` does not say 1000, put your own numbers in `.env`, as `WHO=1001:1001`.
 
 To say more about a film, put `Some Film (1931).json` beside it. All of it is optional:
 
