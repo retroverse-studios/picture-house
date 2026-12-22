@@ -4,24 +4,26 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 
 ## What generative AI models did
 
-- **Plan.** Suggested sending 2600 pictures and not video, and one programme run by the clock.
+- **Plan.** Suggested sending 2600 pictures and not video, one programme run by the clock, and a screen for each look with all of them in step.
 - **Code.** Wrote the server, the browser page, the program that makes the reels, and the tests.
+- **Looks.** Wrote the programs behind Two-tone, Edges, Colour cells and the MovieCart layout, in our project [Film to Atari](https://github.com/retroverse-studios/film-to-atari).
 - **Films.** Searched for them, checked how each copy is marked, chose the cuts, and set how each is coloured.
+- **Sound.** Wrote the programs that play the piano, the hoofbeats and the gunshots, and chose the tunes.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
 
-I asked for it: a film playing all day from my own server, for anyone who connects, in the way I remembered *Star Wars* playing over telnet, but as an Atari 2600 would show it. I suggested giving up detail and letting the viewer's brain fill in the rest. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
+I asked for it: a film playing all day from my own server, for anyone who connects, in the way I remembered *Star Wars* playing over telnet, but as an Atari 2600 would show it. I suggested giving up detail and letting the viewer's brain fill in the rest. I asked for the looks from Film to Atari to be screens here, some with sound. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
 ## What AI did not make
 
-The films, which are the work of Eadweard Muybridge, the Lumière brothers, William K. L. Dickson, Annabelle Whitford, who dances, and Georges Méliès. The programs it uses: Node, ffmpeg and ImageMagick.
+The films, which are the work of Eadweard Muybridge, the Lumière brothers, William K. L. Dickson, Annabelle Whitford, who dances, Georges Méliès, Edwin S. Porter, Émile Cohl, Winsor McCay, Archer Productions and the Blender Foundation. The narrator's voice in *Duck and Cover*, and Jan Morgenstern's music in *Big Buck Bunny*. The old songs the piano plays. MovieCart, by Lodef Mode, whose layout one screen follows; none of its code is here. The [methods the looks use](https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md), which other people published. The programs it uses: Node, ffmpeg and ImageMagick.
 
 ## How the work is checked
 
 I check the work by watching it. That is the plan for each stage. I do not review the code line by line; the automated checks below do that job.
 
-`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, that `curl` and a plain connection show the same thing, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, and that rubbish typed at it does nothing.
+`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, on every screen, that `curl` and a plain connection show the same thing, that every film and its sound are equally long on every screen, that the screens keep the same time, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, and that rubbish typed at it does nothing.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/picture-house/issues) or send a pull request.
 

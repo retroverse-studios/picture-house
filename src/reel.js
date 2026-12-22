@@ -1,17 +1,41 @@
-// A reel is a film as 2600 pictures: 40 blocks by 192 lines, two of the console's colours on
-// each line. The file is "PH01", then 1,344 bytes a picture: for every line from the top, the
-// paper colour, the ink colour and five bytes of dots, first dot in the high bit.
-export const WIDE = 40, LINES = 192, ROW = 7, SIZE = LINES * ROW, MAGIC = 'PH01';
+// A reel is a film as 2600 pictures for one of the house's screens. The file is "PH01" and then
+// the pictures, one after another. Every screen's reel of a film has the same number of them.
+//
+// A picture is rows from the top. A row is `tall` lines that share their colours: the paper colour
+// (if the screen has one, or else it is black), then `inks` ink colours, then the dots of each line,
+// first dot in the high bit. Inks take turns, one for every 8 dots.
+// `half`: the console shows each dot in every other TV frame only, so the eye sees it half way
+// between ink and paper. That mixture is what we show.
+export const MAGIC = 'PH01';
+const screen = (wide, lines, tall, paper, inks, half) => { const row = paper + inks + (tall * wide) / 8; return { wide, lines, tall, paper, inks, half, row, size: (row * lines) / tall }; };
+export const SCREENS = {
+  blocks: screen(40, 192, 1, 1, 1, false),
+  'two-tone': screen(96, 116, 2, 1, 1, true),
+  edges: screen(96, 116, 2, 1, 1, true),
+  'colour-cells': screen(96, 116, 2, 0, 4, true),
+  moviecart: screen(80, 96, 1, 0, 10, true),
+};
+// Sound: 16 levels, two samples to a byte, the first in the high half. As many a second as an
+// ordinary cartridge can play under a picture.
+export const SOUND_RATE = 3579545 / 3 / 152;
 
-export function packPicture(pic) {
-  const out = new Uint8Array(SIZE);
-  for (let y = 0; y < LINES; y++) {
-    out[y * ROW] = pic.paper[y]; out[y * ROW + 1] = pic.ink[y];
-    for (let x = 0; x < WIDE; x++) if (pic.bits[y * WIDE + x]) out[y * ROW + 2 + (x >> 3)] |= 128 >> (x & 7);
+// pic: { paper: one a row, ink: `inks` a row, bits: wide x lines }
+export function packPicture(s, pic) {
+  const out = new Uint8Array(s.size);
+  for (let r = 0; r < s.lines / s.tall; r++) {
+    const o = r * s.row; if (s.paper) out[o] = pic.paper[r];
+    for (let k = 0; k < s.inks; k++) out[o + s.paper + k] = pic.ink[r * s.inks + k];
+    for (let i = 0; i < s.tall * s.wide; i++) if (pic.bits[r * s.tall * s.wide + i]) out[o + s.paper + s.inks + (i >> 3)] |= 128 >> (i & 7);
   }
   return out;
 }
-export const colourAt = (reel, at, x, y) => reel[at + y * ROW + ((reel[at + y * ROW + 2 + (x >> 3)] >> (7 - (x & 7))) & 1)];
+// The two colours, 0 to 127, that a pixel is a mixture of: one times 128, plus the other. They
+// are the same where there is no dot, and on a screen that does not flicker.
+export function pairAt(s, reel, at, x, y) {
+  const o = at + Math.floor(y / s.tall) * s.row, i = (y % s.tall) * s.wide + x, paper = s.paper ? reel[o] >> 1 : 0;
+  if (!((reel[o + s.paper + s.inks + (i >> 3)] >> (7 - (i & 7))) & 1)) return paper * 129;
+  const ink = reel[o + s.paper + ((x >> 3) % s.inks)] >> 1; return ink * 128 + (s.half ? paper : ink);
+}
 
 // What is on now. Everyone sees the same moment, because it is worked out from the clock.
 export function whatsOn(films, rate, ms) {

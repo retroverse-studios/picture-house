@@ -2,10 +2,11 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
-One programme, one clock: everyone watching sees the same moment. Watch in a browser, or in a terminal of 80 columns by 24 rows or bigger.
+One programme, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
 
 ```
-curl -N picture-house.retroverse.studio      # in a terminal. Ctrl-C to leave
+curl -N picture-house.retroverse.studio           # in a terminal. Ctrl-C to leave
+curl -N picture-house.retroverse.studio/edges     # the same moment on another screen
 ```
 
 or in a browser at <https://picture-house.retroverse.studio/>. To run it on your own computer:
@@ -19,22 +20,59 @@ open http://localhost:8606      # in a browser
 
 Add `?colour=full` to the `curl` address for exact colours, if your terminal has them.
 
+## The screens
+
+| Screen | Address | What it shows |
+| --- | --- | --- |
+| Blocks | `/blocks` | 40 blocks by 192 lines, two colours a line. No flicker |
+| Two-tone | `/` or `/two-tone` | 96 dots by 116 lines, with the film's own light and dark colour on each pair of lines |
+| Edges | `/edges` | The same size, only the outlines |
+| Colour cells | `/colour-cells` | The same size, four colours on each pair of lines, shared among blocks of 8 dots |
+| MovieCart | `/moviecart` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
+
+Two-tone and Edges suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
+
+An ordinary cartridge can show the first four. The last needs special hardware: [MovieCart](https://github.com/lodefmode/moviecart) by Lodef Mode, a cartridge with a processor and a memory card inside. It came first, does far more, and inspired Colour cells. We make pictures in its layout with a program of our own, and use none of its code.
+
+On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. All screens play 12 pictures a second here; a real MovieCart can play more.
+
+The looks, the piano and most of the new films come from [Film to Atari](https://github.com/retroverse-studios/film-to-atari), which makes real cartridges. It also says [whose methods the looks use](https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md).
+
 ## How it works
 
-Each film is a *reel*: pictures of 40 blocks by 192 lines, with two of the console's 128 colours on each line, twelve a second. A picture is 1,344 bytes. A browser gets the reels and plays them by the clock. For a terminal the server makes each drawing once, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
+Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. A browser gets the reels of the screen it is on and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
+
+Eight of the nine films have sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
 
 There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for one address) and `MINUTES` (60 a visit).
 
 | Path | What it is |
 | --- | --- |
 | [`programme.json`](programme.json) | The films, in order, with where each came from and how it is coloured |
-| [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart) and [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) beside this folder, ffmpeg and ImageMagick |
-| [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every reel, to look them over |
+| [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart), [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
+| [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
 | [`src/server.mjs`](src/server.mjs), [`src/terminal.js`](src/terminal.js) | The server, and the drawing for a terminal |
 | [`page/`](page/) | The browser page |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
 
 `npm test` starts the real server and watches it from fifty seats.
+
+## Adding a film
+
+Visitors only watch. The programme is a file in this repo, and changing it takes a commit and a deploy.
+
+1. Pick a film you may show, and a short part of it with bold shapes. Copy an entry in [`programme.json`](programme.json) and change it:
+   - `id`, `title`, `year`, `by`, `page`: a short name, and what the page says. `card` is one or two lines of up to 10 letters for the title screen, and `look` its colours.
+   - `from`: the address of the video. For one on your own computer use `file`, such as `films/my-film.mp4`.
+   - `cuts`: which seconds, as `[[start, length]]`. `crop`: which part of the frame, as `width:height:left:top`. Leave it out for the middle.
+   - `ink`: the colours of Edges. `tint`: a colour for a black and white film. `hue`: the colour on Blocks, 0 to 15, or `"all"`.
+   - `sound`: `{ "name": "...", "voice": true }` for the film's own speech, `"music": true` for its own music, or a `tune` for the piano. Leave it out for a silent film.
+2. `node tools/make-reels.mjs my-film` makes all five reels and the sound.
+3. `node tools/sheet.mjs out.png two-tone my-film` makes a picture to look over. Then `npm start` and watch it.
+4. `npm test`, and commit the reels with the entry. Say in this file and on the page where the film is from.
+5. On the server: `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build`.
+
+The looks and the piano are borrowed from Film to Atari, and Blocks from Picture Cart, when reels are made. The server uses only what is in this repo.
 
 ## The films
 
@@ -44,8 +82,17 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | Auguste and Louis Lumière, *Arrival of a Train at La Ciotat*, 1896 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Arrival_of_a_Train_at_La_Ciotat_(The_Lumi%C3%A8re_Brothers,_1895).webm) |
 | William K. L. Dickson, *Annabelle Serpentine Dance*, about 1895 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Annabelle_Serpentine.ogv) |
 | Georges Méliès, *A Trip to the Moon*, 1902, one scene | [Internet Archive](https://archive.org/details/Levoyagedanslalune), also on [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Le_Voyage_dans_la_Lune_(Georges_M%C3%A9li%C3%A8s,_1902).ogv) |
+| Edwin S. Porter, *The Great Train Robbery*, 1903, the last scene | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edwin_Stanton_Porter_The_Great_Train_Robbery_(1903)_-_Final_Scene.webm) |
+| Émile Cohl, *Fantasmagorie*, 1908, two parts | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv) |
+| Winsor McCay, *Gertie the Dinosaur*, 1914, her dance | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gertie_the_Dinosaur.ogv) |
+| Archer Productions, *Duck and Cover*, 1951, one part | [Internet Archive](https://archive.org/details/DuckandC1951) |
+| Blender Foundation, *Big Buck Bunny*, 2008, eight seconds | [Blender](https://peach.blender.org/) |
 
-Wikimedia Commons marks all four as public domain. The person who put the Méliès copy on the Internet Archive ticked a Creative Commons licence there, although the film itself is old enough to be free.
+Wikimedia Commons marks its seven as public domain, and the Internet Archive marks *Duck and Cover* so. The person who put the Méliès copy on the Internet Archive ticked a Creative Commons licence there, although the film itself is old enough to be free.
+
+The piano tunes are old songs, out of copyright; [`programme.json`](programme.json) names them. Any sound added to the silent films' copies was left out. *Duck and Cover* keeps its narrator and *Big Buck Bunny* its music.
+
+*Big Buck Bunny* is (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The music is by Jan Morgenstern. We cut out eight seconds and redrew them in the console's colours.
 
 The idea owes a lot to the *Star Wars* that played in text at `towel.blinkenlights.nl`.
 
@@ -57,4 +104,4 @@ The code and the words here were written by generative AI models under my direct
 
 ## Licence
 
-[MIT](LICENSE) for everything written here. This project is not made or approved by Atari.
+[MIT](LICENSE) for everything written here, except the *Big Buck Bunny* reels and sound in `reels/`, which are [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). This project is not made or approved by Atari.

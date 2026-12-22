@@ -1,5 +1,33 @@
 {
   "rate": 12,
+  "plain": "two-tone",
+  "screens": [
+    {
+      "id": "blocks",
+      "name": "Blocks",
+      "about": "40 blocks across and 192 lines down, with two colours on each line. No flicker. An ordinary cartridge can show this."
+    },
+    {
+      "id": "two-tone",
+      "name": "Two-tone",
+      "about": "96 dots across, with the film's own light and dark colour on each pair of lines. An ordinary cartridge can show this."
+    },
+    {
+      "id": "edges",
+      "name": "Edges",
+      "about": "96 dots across, and only the outlines. An ordinary cartridge can show this."
+    },
+    {
+      "id": "colour-cells",
+      "name": "Colour cells",
+      "about": "96 dots across, with four colours on each pair of lines, shared among blocks of 8 dots. The idea is from MovieCart, but an ordinary cartridge can show this."
+    },
+    {
+      "id": "moviecart",
+      "name": "MovieCart",
+      "about": "A colour for every 8 dots of every line. This needs special hardware: MovieCart, by Lodef Mode, a cartridge with a processor and a memory card inside."
+    }
+  ],
   "films": [
     {
       "id": "horse",
@@ -12,7 +40,14 @@
       "look": "Sunset",
       "strip": "../2600-goggles/site/img/horse-2600.png",
       "times": 14,
-      "page": "https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion_high_res.jpg"
+      "page": "https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion_high_res.jpg",
+      "photo": "../film-to-atari/films/horse-in-motion.jpg",
+      "tint": "Amber",
+      "ink": "Orange on black",
+      "sound": {
+        "name": "Hoofbeats",
+        "hooves": true
+      }
     },
     {
       "id": "train",
@@ -28,7 +63,8 @@
       "page": "https://commons.wikimedia.org/wiki/File:Arrival_of_a_Train_at_La_Ciotat_(The_Lumi%C3%A8re_Brothers,_1895).webm",
       "start": 4.2,
       "length": 44,
-      "contrast": 0.35
+      "contrast": 0.35,
+      "ink": "White on black"
     },
     {
       "id": "dance",
@@ -46,7 +82,16 @@
       "start": 4.2,
       "contrast": 0.5,
       "brightness": -0.3,
-      "colour": 1.6
+      "colour": 1.6,
+      "ink": "Orange on black",
+      "sound": {
+        "name": "Daisy Bell, Harry Dacre, 1892",
+        "tune": {
+          "time": "3/4",
+          "melody": "D5h. | B4h. | G4h. | D4h Rq | E4q F#4q G4q | E4h G4q | D4h. | ~h Rq | A4h. | D5h. | B4h. | G4h Rq | E4q F#4q G4q | A4h B4q | A4h. | ~q Rq B4q",
+          "chords": "G | G | G | G | C | C | D | D | D | D | G | G | C | D | D | D"
+        }
+      }
     },
     {
       "id": "moon",
@@ -62,7 +107,178 @@
       "from": "https://archive.org/download/Levoyagedanslalune/Le_voyage_dans_la_lune_A_trip_to_the_moon__Georges_Mlis_1902_512kb.mp4",
       "page": "https://commons.wikimedia.org/wiki/File:Le_Voyage_dans_la_Lune_(Georges_M%C3%A9li%C3%A8s,_1902).ogv",
       "start": 352.5,
-      "length": 18
+      "length": 18,
+      "tint": "Blue",
+      "ink": "Yellow on black",
+      "sound": {
+        "name": "In the Good Old Summer Time, George Evans, 1902",
+        "tune": {
+          "time": "3/4",
+          "melody": "D4h F4q | Bb4h C5q | D5h C5q | Bb4h. | C5h D5q | C5h D5q | C5h. | ~q Rq F4q | D4h F4q | Bb4h C5q | D5h C5q | Bb4h Bb4q | Bb4h C5q | Bb4q G4q Bb4q | F4h. | ~q Rq F4q",
+          "chords": "Bb | Bb | Bb | Bb | F | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | F"
+        }
+      },
+      "untinted": [
+        "colour-cells",
+        "moviecart"
+      ]
+    },
+    {
+      "id": "robbery",
+      "title": "The Great Train Robbery",
+      "year": 1903,
+      "by": "Edwin S. Porter",
+      "card": [
+        "THE TRAIN",
+        "ROBBERY"
+      ],
+      "look": "Orange",
+      "hue": 2,
+      "from": "https://upload.wikimedia.org/wikipedia/commons/b/be/Edwin_Stanton_Porter_The_Great_Train_Robbery_%281903%29_-_Final_Scene.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Edwin_Stanton_Porter_The_Great_Train_Robbery_(1903)_-_Final_Scene.webm",
+      "cuts": [
+        [
+          0.2,
+          5.6
+        ],
+        [
+          9.9,
+          1.9
+        ]
+      ],
+      "crop": "720:493:290:20",
+      "ink": "Orange on black",
+      "tint": "Amber",
+      "sound": {
+        "name": "When Johnny Comes Marching Home, Patrick S. Gilmore, 1863",
+        "tune": {
+          "time": "6/8",
+          "melody": "D4e G4e G4e G4q A4e | Bb4q A4e Bb4q G4e | F4q.~q D4e | F4q.~q G4e | D4e G4e G4e G4q A4e | Bb4q A4e Bb4q D5e | D5q.~q Bb4e | D5q.~q Bb4s C5s",
+          "chords": "Gm | Gm | Bb | Bb | Gm | Gm | Bb | F"
+        },
+        "bangs": true
+      }
+    },
+    {
+      "id": "fantasmagorie",
+      "title": "Fantasmagorie",
+      "year": 1908,
+      "by": "Émile Cohl",
+      "card": [
+        "FANTASMA",
+        "GORIE"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://upload.wikimedia.org/wikipedia/commons/2/20/Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv",
+      "page": "https://commons.wikimedia.org/wiki/File:Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv",
+      "cuts": [
+        [
+          49,
+          11.5
+        ],
+        [
+          73.7,
+          2.9
+        ]
+      ],
+      "crop": "380:260:76:18",
+      "ink": "White on black",
+      "sound": {
+        "name": "Sur le Pont d'Avignon, French, traditional",
+        "tune": {
+          "time": "2/4",
+          "melody": "G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | A4e F#4e G4e Re | G4e. G4s G4e G4e | A4q G4q | G4e. G4s G4e G4e | A4q G4q | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e",
+          "chords": "G | D | G | C:1 D:1 | G | D | G | D:1 G:1 | G | C:1 G:1 | G | D:1 G:1 | G | D | G | C:1 D:1"
+        }
+      }
+    },
+    {
+      "id": "gertie",
+      "title": "Gertie the Dinosaur",
+      "year": 1914,
+      "by": "Winsor McCay",
+      "card": [
+        "GERTIE"
+      ],
+      "look": "Green",
+      "hue": 12,
+      "from": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Gertie_the_Dinosaur.ogv",
+      "page": "https://commons.wikimedia.org/wiki/File:Gertie_the_Dinosaur.ogv",
+      "cuts": [
+        [
+          637,
+          16.9
+        ]
+      ],
+      "crop": "580:397:36:40",
+      "ink": "Green on black",
+      "tint": "Green",
+      "sound": {
+        "name": "It's a Long Way to Tipperary, Jack Judge and Harry Williams, 1912",
+        "tune": {
+          "time": "2/4",
+          "melody": "F4q F4q | ~e F4e G4e A4e | Bb4q D5q | ~q D5e C5e | Bb4q G4q | ~q Bb4q | F4h | ~e Re Bb4e D4e | F4q F4q | ~e F4e G4e A4e | Bb4q D5q | ~q Bb4e B4e | C5q G4q | A4q Bb4q | C5h | ~q Rq | F4q F4q | ~q G4e A4e | Bb4q D5q | ~q Rq | Eb5q G4q | Bb4q C5q | D5h | ~e Re Bb4e C5e",
+          "chords": "Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb | Bb | Bb | Bb | Bb:1 G:1 | C | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb"
+        }
+      },
+      "contrast": 0.5,
+      "brightness": 0.1,
+      "lines": true
+    },
+    {
+      "id": "duck",
+      "title": "Duck and Cover",
+      "year": 1951,
+      "by": "Archer Productions, for the US government",
+      "card": [
+        "DUCK AND",
+        "COVER"
+      ],
+      "look": "Green",
+      "hue": 12,
+      "from": "https://archive.org/download/DuckandC1951/DuckandC1951.mp4",
+      "page": "https://archive.org/details/DuckandC1951",
+      "cuts": [
+        [
+          64.5,
+          16.9
+        ]
+      ],
+      "crop": "368:418:0:42",
+      "ink": "Green on black",
+      "tint": "Green",
+      "sound": {
+        "name": "The film's own narrator",
+        "voice": true
+      }
+    },
+    {
+      "id": "bunny",
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "by": "Blender Foundation",
+      "card": [
+        "BIG BUCK",
+        "BUNNY"
+      ],
+      "look": "Sunset",
+      "hue": "all",
+      "from": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip",
+      "page": "https://peach.blender.org/",
+      "cuts": [
+        [
+          60.6,
+          8
+        ]
+      ],
+      "crop": "263:180:28:0",
+      "colour": 1.4,
+      "ink": "White on black",
+      "sound": {
+        "name": "The film's own music, by Jan Morgenstern",
+        "music": true
+      }
     }
   ]
 }

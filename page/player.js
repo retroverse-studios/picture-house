@@ -1,20 +1,70 @@
-// Plays the programme by the clock, so a browser and a terminal show the same moment.
-import { SIZE, WIDE, LINES, colourAt, whatsOn } from './reel.js';
+// Plays the programme by the clock, so every screen, browser and terminal shows the same moment.
+import { SCREENS, SOUND_RATE, pairAt, whatsOn } from './reel.js';
 import { PALETTE } from './palette.js';
-const tv = document.getElementById('tv'), pen = tv.getContext('2d'), image = pen.createImageData(WIDE, LINES), title = document.getElementById('title'), next = document.getElementById('next');
-const { rate, films } = await (await fetch('programme.json')).json(), before = Date.now(), { time } = await (await fetch('now')).json(), after = Date.now(), ahead = time - (before + after) / 2;
-const reels = films.map(() => null), get = (i) => (reels[i] ??= { wait: fetch(`reels/${films[i].id}.reel`).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { reels[i].data = new Uint8Array(b); }).catch(() => { setTimeout(() => { reels[i] = null; }, 3000); }) });
-const list = document.getElementById('films');
-for (const f of films) { const li = document.createElement('li'), a = document.createElement(f.page ? 'a' : 'span'); a.textContent = f.title; if (f.page) a.href = f.page; li.append(a, `, ${f.year}. ${f.by}`); list.append(li); }
-let shown = '';
+const $ = (id) => document.getElementById(id), tv = $('tv'), pen = tv.getContext('2d'), title = $('title'), next = $('next'), button = $('sound');
+const { rate, plain, screens, films } = await (await fetch('/programme.json')).json(), before = Date.now(), { time } = await (await fetch('/now')).json(), after = Date.now(), ahead = time - (before + after) / 2, CARD = 4;
+const now = () => Date.now() + ahead, make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+
+// Files are fetched when they are wanted, and again after a while if that fails
+const files = new Map();
+function get(path) {
+  if (!files.has(path)) { const f = { data: null }; files.set(path, f); fetch(path).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { f.data = new Uint8Array(b); }).catch(() => setTimeout(() => files.delete(path), 3000)); }
+  return files.get(path).data;
+}
+const reel = (f) => get(`/reels/${look}/${f.id}.reel`), track = (f) => get(`/reels/sound/${f.id}.snd`);
+
+// The screens: each has an address, and changing over keeps the place and the sound
+let look, shown = '';
+function go() {
+  look = screens.find((s) => location.pathname === '/' + s.id)?.id ?? plain; const s = screens.find((q) => q.id === look);
+  for (const a of $('screens').children) if (a.dataset.id === look) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  $('line').textContent = `curl -N ${location.host}${look === plain ? '' : '/' + look}`; document.title = look === plain ? 'The All-Day Picture House' : `${s.name}: The All-Day Picture House`;
+}
+for (const s of screens) {
+  const a = make('a', s.name, { href: s.id === plain ? '/' : '/' + s.id }); a.dataset.id = s.id;
+  a.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); if (s.id !== look) { history.pushState(null, '', a.href); go(); } };
+  $('screens').append(a); $('looks').append(make('dt', s.name), make('dd', s.about));
+}
+addEventListener('popstate', go); go();
+for (const f of films) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `, ${f.year}. ${f.by}. ${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); }
+
+// A dot on a screen that flickers is seen as half of one colour and half of the other, as light adds up
+const light = (v) => (v / 255) ** 2.2, mixed = [];
+const seen = (pair) => (mixed[pair] ??= PALETTE[pair >> 7].map((v, c) => Math.round(255 * ((light(v) + light(PALETTE[pair & 127][c])) / 2) ** (1 / 2.2))));
+let image;
 (function show() {
-  const { film, picture } = whatsOn(films, rate, Date.now() + ahead), f = films[film], after = (film + 1) % films.length; get(film); if (picture > f.pictures - 30 * rate) get(after);
-  const key = film + ':' + picture, data = reels[film]?.data;
+  const { film, picture } = whatsOn(films, rate, now()), f = films[film], follow = films[(film + 1) % films.length], s = SCREENS[look], data = reel(f); if (picture > f.pictures - 30 * rate) reel(follow);
+  const key = `${look}:${film}:${picture}`;
   if (key !== shown && data) {
-    for (let y = 0, i = 0; y < LINES; y++) for (let x = 0; x < WIDE; x++, i += 4) { const c = PALETTE[colourAt(data, picture * SIZE, x, y) >> 1]; image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
+    if (image?.width !== s.wide || image.height !== s.lines) { tv.width = s.wide; tv.height = s.lines; image = pen.createImageData(s.wide, s.lines); }
+    for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(pairAt(s, data, picture * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
     pen.putImageData(image, 0, 0); shown = key;
     const t = `${f.title}, ${f.year}`; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }
-    const left = Math.ceil((f.pictures - picture) / rate), n = `${f.by}. Next: ${films[after].title}, in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (next.textContent !== n) next.textContent = n;
+    const left = Math.ceil((f.pictures - picture) / rate), n = `${f.by}. Next: ${follow.title}, in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (next.textContent !== n) next.textContent = n;
   }
   requestAnimationFrame(show);
 })();
+
+// Sound, by the same clock. It starts after a film's title card. Browsers want a click first
+let audio = null, playing = null;                          // playing: { film, from, node }, from: when the film's sound began, in audio time
+const hush = () => { if (playing) { playing.node.onended = null; playing.node.stop(); playing = null; } };
+function waveOf(f, bytes) {
+  if (f.wave) return f.wave; const n = Math.floor(((f.pictures / rate) - CARD) * SOUND_RATE), step = SOUND_RATE / audio.sampleRate, buffer = audio.createBuffer(1, Math.floor(n / step), audio.sampleRate), to = buffer.getChannelData(0);
+  for (let i = 0; i < to.length; i++) { const k = Math.floor(i * step); to[i] = (((bytes[k >> 1] >> (k & 1 ? 0 : 4)) & 15) - 7.5) / 7.5; }
+  return (f.wave = buffer);
+}
+function listen() {
+  if (audio?.state !== 'running') return;
+  const { film } = whatsOn(films, rate, now()), f = films[film], follow = films[(film + 1) % films.length]; if (follow.sound) track(follow);
+  // How far in we are, finer than one picture
+  const all = films.reduce((n, g) => n + g.pictures, 0) / rate, start = films.slice(0, film).reduce((n, g) => n + g.pictures, 0) / rate, at = ((now() / 1000) % all) - start - CARD;
+  if (playing && (playing.film !== film || Math.abs(audio.currentTime - playing.from - at) > 0.12)) hush();
+  const bytes = f.sound && track(f); if (playing || !bytes || at > f.pictures / rate - CARD - 0.1) return;
+  const node = audio.createBufferSource(); node.buffer = waveOf(f, bytes); node.connect(audio.out); node.start(audio.currentTime + Math.max(0, -at), Math.max(0, at)); playing = { film, from: audio.currentTime - at, node };
+}
+button.onclick = async () => {
+  const on = button.getAttribute('aria-pressed') !== 'true'; button.setAttribute('aria-pressed', on); button.textContent = on ? 'Turn the sound off' : 'Turn the sound on';
+  if (!on) { hush(); await audio.suspend(); return; }
+  if (!audio) { audio = new AudioContext(); const soft = audio.createBiquadFilter(); soft.frequency.value = 5000; audio.out = audio.createGain(); audio.out.gain.value = 0.4; audio.out.connect(soft).connect(audio.destination); setInterval(listen, 200); }
+  await audio.resume(); listen();
+};

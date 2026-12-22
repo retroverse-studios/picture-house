@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The All-Day Picture House</title>
-<meta name="description" content="Old films as an Atari 2600 would show them, playing round the clock.">
+<meta name="description" content="Old films as an Atari 2600 would show them, playing round the clock on five screens, each with a look of its own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0b0e'/%3E%3Cpath fill='%23fcfc54' d='M2 4h12v8H2z'/%3E%3C/svg%3E">
 <style>
   body { margin: 0; background: #0b0b0e; color: #ecebe4; font: 17px/1.6 system-ui, sans-serif; }
@@ -12,6 +12,9 @@
   h1, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
   h1 { font-size: clamp(24px, 5vw, 38px); margin: 0 0 18px; color: #fcfc54; }
   canvas { display: block; width: 100%; aspect-ratio: 10 / 7; background: #000; image-rendering: pixelated; border: 10px solid #1d1d25; box-sizing: border-box; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } nav a, button { font: inherit; padding: 5px 12px; background: #1d1d25; color: #ecebe4; border: 1px solid #55545f; border-radius: 4px; text-decoration: none; cursor: pointer; }
+  nav a[aria-current] { background: #fcfc54; color: #0b0b0e; border-color: #fcfc54; } :focus-visible { outline: 3px solid #8cc4f5; outline-offset: 2px; }
+  #about { margin: 10px 0 0; } #sound { margin: 0 0 20px; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
   #title { font-weight: 700; margin: 14px 0 0; font-size: 20px; } #next { margin: 0 0 26px; color: #aaa9b3; }
   h2 { font-size: 21px; margin: 34px 0 6px; }
   .line { background: #1d1d25; padding: 12px 14px; overflow-x: auto; } a { color: #8cc4f5; }
@@ -19,17 +22,23 @@
 </head>
 <body><main>
   <h1>The All-Day Picture House</h1>
+  <nav id="screens" aria-label="Screens"></nav>
   <canvas id="tv" width="40" height="192" role="img" aria-label="A film, playing"></canvas>
   <p id="title">Finding your seat&hellip;</p><p id="next"></p>
-  <p>Old films as an Atari 2600 would show them, playing round the clock. Everyone watching sees the same moment. You can also watch in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave.</p>
+  <button id="sound" type="button" aria-pressed="false">Turn the sound on</button>
+  <p>Old films as an Atari 2600 would show them, playing round the clock. Every screen shows the same film at the same moment, each in a look of its own, so you can change screens in the middle of a scene and compare them.</p>
+  <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Edges suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
+  <h2>The screens</h2>
+  <dl id="looks"></dl>
+  <p>On a console, every screen but Blocks flickers: each dot is lit in every other TV frame. This page shows the average, which is about what an eye sees. It plays 12 pictures a second on every screen. A real MovieCart can play more.</p>
+  <p><a href="https://github.com/lodefmode/moviecart">MovieCart</a> is Lodef Mode's work. It came first and does far more than we do. Our program makes pictures laid out the way it lays them out, and uses none of its code. The other new looks come from our <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a>, where you can save films as cartridges or make one from your own clip. It also says <a href="https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md">whose methods the looks use</a>.</p>
   <h2>The films</h2>
   <ul id="films"></ul>
-  <p>All are in the public domain. Each picture is 40 blocks across and 192 lines down, with two of the console's colours on a line. The colours of the horse and the moon are ours; the dancer's come from the hand-painted film. A film has no sound here.</p>
+  <p>All but the last are in the public domain. <i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>, with music by Jan Morgenstern, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We cut out eight seconds and redrew them in the console's colours. The dancer's colours come from the hand-painted film. The colours of the other old films are ours. The sound is what an ordinary cartridge can play under a picture: 16 levels, 7,850 times a second. The tunes are old songs, out of copyright, played by a small program. <i>Duck and Cover</i> and <i>Big Buck Bunny</i> have their own sound. The others were made as silent films.</p>
   <h2>Who made this, and how</h2>
   <p>I am Michael Borck. I have followed the Atari 2600 scene for years and I am not an expert on the machine. The people who worked out the hardware and shared what they knew are. This was made with the help of generative AI models, under my direction, and <a href="https://github.com/retroverse-studios/picture-house/blob/main/AI-USE.md">AI-USE.md</a> has the details.</p>
   <p>Part of <a href="https://2600-goggles.retroverse.studio/">2600 Goggles</a>, from <a href="https://retroverse.studio/">RetroVerse Studios</a>. Not made or approved by Atari.</p>
 </main>
 <script type="module" src="player.js"></script>
-<script>document.getElementById('line').textContent = 'curl -N ' + location.host;</script>
 </body></html>
