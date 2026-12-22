@@ -1,0 +1,17 @@
+# On this computer: docker compose up --build, then curl -N localhost:8606
+# On a server behind Caddy: docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+name: picture-house
+services:
+  house:
+    build: .
+    container_name: picture-house
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    ports:
+      - "127.0.0.1:8606:8606"
+      - "127.0.0.1:8607:8607"

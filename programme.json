@@ -1,0 +1,68 @@
+{
+  "rate": 12,
+  "films": [
+    {
+      "id": "horse",
+      "title": "The Horse in Motion",
+      "year": 1878,
+      "by": "Eadweard Muybridge",
+      "card": [
+        "THE HORSE"
+      ],
+      "look": "Sunset",
+      "strip": "../2600-goggles/site/img/horse-2600.png",
+      "times": 14,
+      "page": "https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion_high_res.jpg"
+    },
+    {
+      "id": "train",
+      "title": "Arrival of a Train at La Ciotat",
+      "year": 1896,
+      "by": "Auguste and Louis Lumière",
+      "card": [
+        "THE TRAIN"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Arrival_of_a_Train_at_La_Ciotat_%28The_Lumi%C3%A8re_Brothers%2C_1895%29.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Arrival_of_a_Train_at_La_Ciotat_(The_Lumi%C3%A8re_Brothers,_1895).webm",
+      "start": 4.2,
+      "length": 44,
+      "contrast": 0.35
+    },
+    {
+      "id": "dance",
+      "title": "Annabelle Serpentine Dance",
+      "year": 1895,
+      "by": "William K. L. Dickson, for Edison",
+      "card": [
+        "SERPENTINE",
+        "DANCE"
+      ],
+      "look": "Violet",
+      "hue": "all",
+      "from": "https://upload.wikimedia.org/wikipedia/commons/3/34/Annabelle_Serpentine.ogv",
+      "page": "https://commons.wikimedia.org/wiki/File:Annabelle_Serpentine.ogv",
+      "start": 4.2,
+      "contrast": 0.5,
+      "brightness": -0.3,
+      "colour": 1.6
+    },
+    {
+      "id": "moon",
+      "title": "A Trip to the Moon",
+      "year": 1902,
+      "by": "Georges Méliès",
+      "card": [
+        "A TRIP TO",
+        "THE MOON"
+      ],
+      "look": "Blue",
+      "hue": 9,
+      "from": "https://archive.org/download/Levoyagedanslalune/Le_voyage_dans_la_lune_A_trip_to_the_moon__Georges_Mlis_1902_512kb.mp4",
+      "page": "https://commons.wikimedia.org/wiki/File:Le_Voyage_dans_la_Lune_(Georges_M%C3%A9li%C3%A8s,_1902).ogv",
+      "start": 352.5,
+      "length": 18
+    }
+  ]
+}

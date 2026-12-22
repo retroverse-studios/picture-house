@@ -1,0 +1,11 @@
+# Caddy passes the web side through, so it needs no port of its own. Its site block needs
+# `flush_interval -1`, so pictures are sent on as they are made. Telnet is not open yet.
+services:
+  house:
+    environment:
+      BEHIND_PROXY: "1"
+    ports: !reset []
+    networks: [caddy_default]
+networks:
+  caddy_default:
+    external: true

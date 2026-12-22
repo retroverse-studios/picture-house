@@ -1,0 +1,1 @@
+{ "name": "picture-house", "private": true, "type": "module", "license": "MIT", "scripts": { "test": "node --test test/", "start": "node src/server.mjs" } }
