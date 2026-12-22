@@ -1,0 +1,7 @@
+.git
+films
+data
+journal-raw
+test
+**/._*
+**/.DS_Store

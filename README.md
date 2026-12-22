@@ -2,7 +2,7 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
-Morning, afternoon and evening programmes, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
+Three shows a day, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
 
 ```
 curl -N picture-house.retroverse.studio           # in a terminal. Ctrl-C to leave
@@ -40,11 +40,11 @@ The looks, the piano and most of the new films come from [Film to Atari](https:/
 
 ## How it works
 
-The day has three sessions, in Perth time: morning from 6, afternoon from 12, and evening from 18 until morning. Each opens with a guide to what is coming up, then goes round its films until the next session starts. A film that is on when the session ends is cut short.
+The day has three shows, in Perth time: The Early Show from 6, The Matinee from 12, and The Late Show from 18 until morning. Each opens with a guide to what is coming up, then goes round its films until the next show starts. A film that is on when the show ends is cut short.
 
 Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. The server reads reels from the disk a piece at a time. A browser gets the reels of the screen it is on, 20 seconds at a time, and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
 
-Every film but one have sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
+Every starter film but one has sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
 
 There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for one address) and `MINUTES` (60 a visit).
 
@@ -52,6 +52,8 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | --- | --- |
 | [`programme.json`](programme.json) | The sessions, and the films, with where each came from and how it is coloured |
 | [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart), [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
+| [`tools/drop.mjs`](tools/drop.mjs), [`tools/draft.mjs`](tools/draft.mjs) | Watch the drop folders, and work out how to show a film nobody has set up |
+| [`tools/find-films.mjs`](tools/find-films.mjs) | Finds films in the Internet Archive and lists them to choose from |
 | [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
 | [`src/server.mjs`](src/server.mjs), [`src/terminal.js`](src/terminal.js) | The server, and the drawing for a terminal |
 | [`page/`](page/) | The browser page |
@@ -59,9 +61,36 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 
 `npm test` starts the real server and watches it from fifty seats.
 
-## Adding a film
+## Dropping in a film
 
-Visitors only watch. The programme is a file in this repo, and changing it takes a commit and a deploy.
+The films in this repo are a starter set. To show more, drop them into a folder where the picture house runs. No commit is needed, and nothing goes to GitHub.
+
+| Folder | Show |
+| --- | --- |
+| `data/early-show/` | The Early Show |
+| `data/matinee/` | The Matinee |
+| `data/late-show/` | The Late Show |
+
+Name the file `Some Film (1931).mp4`. The title card, crop, colours and sound are worked out from it, and it joins the programme when its reels are ready. Put the same file in two folders to have it in two shows. Take it away and it leaves. A film longer than 12 minutes is shown as eight pieces of 45 seconds. One that cannot be used is left out, and `data/problems.txt` says why.
+
+`node tools/drop.mjs` watches the folders. With Docker, `docker compose -f docker-compose.yml -f docker-compose.drop.yml up --build` runs it beside the picture house, with nothing else to install.
+
+To say more about a film, put `Some Film (1931).json` beside it. All of it is optional:
+
+```json
+{
+  "by": "Who made it", "about": "A line for the programme guide.", "page": "https://where.the/original/is",
+  "cuts": [[60, 90], [400, 120]], "card": ["SOME", "FILM"], "sound": "own"
+}
+```
+
+`page` gives the film its "Watch the original film" button. `sound` is `"own"`, `"piano"` or `"none"`. A film from before 1929 gets the piano unless you say otherwise, as music on a silent film was added later and may belong to someone. Everything under "Adding a starter film" works here too, `scenes` included.
+
+`node tools/find-films.mjs list` finds the most watched films in the [Internet Archive](https://archive.org/details/movies) that are marked as free to use, and `get 3 late-show` downloads number 3 into a show, with its notes. The mark is only what the uploader says, and some are wrong. Check before you show one.
+
+## Adding a starter film
+
+This changes the repo, so it takes a commit and a deploy.
 
 1. Pick a film you may show, and a short part of it with bold shapes. Copy an entry in [`programme.json`](programme.json) and change it:
    - `id`, `title`, `year`, `by`, `page`: a short name, and what the page says. `card` is one or two lines of up to 10 letters for the title screen, and `look` its colours.
@@ -70,7 +99,7 @@ Visitors only watch. The programme is a file in this repo, and changing it takes
    - `ink`: the colours of Edges. `tint`: a colour for a black and white film. `hue`: the colour on Blocks, 0 to 15, or `"all"`.
    - `sound`: `{ "name": "...", "voice": true }` for the film's own speech, `"music": true` for its own music, or a `tune` for the piano. Leave it out for a silent film.
    - `scenes`, in place of `cuts`, tells a long film in parts: `[{ "say": ["HE GIVES", "CHASE"], "cut": [start, length] }]`. `say` is a card in our lettering, and may be left out.
-   - Then add its `id` to one or more of the `sessions`.
+   - Then add its `id` to one or more of the `sessions`, which are the shows.
 2. `node tools/make-reels.mjs my-film` makes all five reels and the sound, and the guides again.
    - Write its story and background in `guide-notes.json`, then run `node tools/make-guide.mjs`, which makes the programme guide as a page (`/guide`) and a PDF. It needs ImageMagick and Google Chrome.
 3. `node tools/sheet.mjs out.png two-tone my-film` makes a picture to look over. Then `npm start` and watch it.

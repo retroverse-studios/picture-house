@@ -23,8 +23,8 @@ function still(f, look, at) {
   return 'data:image/png;base64,' + execFileSync('magick', ['-size', `${W}x${H}`, '-depth', '8', 'rgb:-', '-define', 'png:compression-level=9', 'PNG8:-'], { input: px }).toString('base64');
 }
 const name = (look) => screens.find((s) => s.id === look).name;
-const entry = (f) => { const n = notes[f.id], on = sessions.filter((s) => s.films.includes(f.id)).map((s) => s.name.toLowerCase());
-  return `<article id="${f.id}"><h3>${h(f.title.replace(/: the highlights$/, ''))}</h3><p class="by">${h(f.by)}, ${f.year}. On in the ${on.join(' and the ')}, for ${long(seconds(f))}.</p>
+const entry = (f) => { const n = notes[f.id], on = sessions.filter((s) => s.films.includes(f.id)).map((s) => s.name);
+  return `<article id="${f.id}"><h3>${h(f.title.replace(/: the highlights$/, ''))}</h3><p class="by">${h(f.by)}, ${f.year}. In ${on.join(' and ')}, for ${long(seconds(f))}.</p>
 <div class="stills">${n.stills.map((t, i) => `<img src="${still(f, LOOKS[i], t)}" alt="A moment of the film on the ${name(LOOKS[i])} screen" width="320" height="224">`).join('')}</div>
 <p>${h(n.story)}</p><p>${h(n.back)}</p><p><b>What we show:</b> ${h(n.here)}${f.sound ? ` <b>Sound:</b> ${h(f.sound.name)}.` : ' It has no sound here.'}</p>
 <p class="links"><b>The original:</b> <a href="${h(f.page)}">${h(new URL(f.page).host.replace(/^www\./, ''))}</a>. <b>Read more:</b> ${n.more.map(([t, u]) => `<a href="${h(u)}">${h(t)}</a>`).join('; ')}.</p></article>`; };
@@ -45,10 +45,11 @@ const html = `<!doctype html>
 <p>Programme guide. Old films, and two newer ones, as an Atari 2600 would show them, at <a href="https://picture-house.retroverse.studio/">picture-house.retroverse.studio</a>.<span class="screen"> You can also <a href="/picture-house-guide.pdf" download>download this guide as a PDF</a>.</span></p>
 <h2>The day</h2>
 <table>${sessions.map((s, i) => `<tr><td>${h(s.name)}</td><td>${hour(s.from)} to ${hour(sessions[(i + 1) % sessions.length].from)}</td><td>${s.films.map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide).map((f) => `<a href="#${f.id}">${h(f.title.replace(/: the highlights$/, ''))}</a>`).join(', ')}</td></tr>`).join('')}</table>
-<p>These are Perth times, in Western Australia (UTC+8). The page shows them in your own. Each session opens with a short guide on the screen and then goes round and round.</p>
+<p>These are Perth times, in Western Australia (UTC+8). The page shows them in your own. Each show opens with a short guide on the screen and then goes round and round.</p>
 <p>Every film plays on five screens at the same moment, each in a look of its own. The three pictures with each film come from ${LOOKS.map(name).join(', ').replace(/, ([^,]*)$/, ' and $1')}, in that order.</p>
 <h2>The films</h2>
 ${shown.map(entry).join('\n')}
+<!-- more -->
 <section><h2>Rights</h2>
 <p><i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>. <i>Caminandes: Llamigos</i> is by the <a href="https://studio.blender.org/films/caminandes-3/">Blender Institute</a>, 2016. Both are under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We cut them and redrew them in the console's colours, and pictures from both are in this guide. The other films are in the public domain in the United States, as far as we can tell. Rules differ in other countries. Disney, NASA and Atari have no part in this.</p></section>
 <section><h2>Who made this, and how</h2>

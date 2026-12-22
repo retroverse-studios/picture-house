@@ -12,9 +12,9 @@
   h1, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
   h1 { font-size: clamp(24px, 5vw, 38px); margin: 0 0 18px; color: #fcfc54; }
   canvas { display: block; width: 100%; aspect-ratio: 10 / 7; background: #000; image-rendering: pixelated; border: 10px solid #1d1d25; box-sizing: border-box; }
-  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } nav a, button { font: inherit; padding: 5px 12px; background: #1d1d25; color: #ecebe4; border: 1px solid #55545f; border-radius: 4px; text-decoration: none; cursor: pointer; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } nav a, .button, button { font: inherit; padding: 5px 12px; background: #1d1d25; color: #ecebe4; border: 1px solid #55545f; border-radius: 4px; text-decoration: none; cursor: pointer; }
   nav a[aria-current] { background: #fcfc54; color: #0b0b0e; border-color: #fcfc54; } :focus-visible { outline: 3px solid #8cc4f5; outline-offset: 2px; }
-  td { padding: 2px 18px 2px 0; vertical-align: top; } td:first-child { white-space: nowrap; color: #aaa9b3; font-variant-numeric: tabular-nums; } tr.on td { color: #fcfc54; font-weight: 700; } #sound { margin: 0 0 20px; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
+  td { padding: 2px 18px 2px 0; vertical-align: top; } td:first-child { white-space: nowrap; color: #aaa9b3; font-variant-numeric: tabular-nums; } tr.on td { color: #fcfc54; font-weight: 700; } .do { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; } [hidden] { display: none; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
   #title { font-weight: 700; margin: 14px 0 0; font-size: 20px; } #next { margin: 0 0 26px; color: #aaa9b3; }
   h2 { font-size: 21px; margin: 34px 0 6px; }
   .line { background: #1d1d25; padding: 12px 14px; overflow-x: auto; } a { color: #8cc4f5; }
@@ -25,15 +25,15 @@
   <nav id="screens" aria-label="Screens"></nav>
   <canvas id="tv" width="40" height="192" role="img" aria-label="A film, playing"></canvas>
   <p id="title">Finding your seat&hellip;</p><p id="next"></p>
-  <button id="sound" type="button" aria-pressed="false">Turn the sound on</button>
+  <p class="do"><button id="sound" type="button" aria-pressed="false">Turn the sound on</button> <a id="original" class="button" hidden target="_blank" rel="noopener">Watch the original film</a></p>
   <p>Old films as an Atari 2600 would show them, playing round the clock. Every screen shows the same film at the same moment, each in a look of its own, so you can change screens in the middle of a scene and compare them.</p>
   <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Edges suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
   <h2>What's on</h2>
   <table id="guide"></table>
-  <p>Times are in your own time zone. Each session goes round and round, so if you miss a film it will be back.</p>
+  <p>Times are in your own time zone. Each show goes round and round, so if you miss a film it will be back.</p>
   <ul id="sessions"></ul>
-  <p>The house keeps Perth time, in Western Australia: morning starts at 6, afternoon at 12 and evening at 6, and the evening runs all night.</p>
+  <p>The house keeps Perth time, in Western Australia: The Early Show starts at 6 in the morning, The Matinee at noon and The Late Show at 6 in the evening, and it runs all night.</p>
   <p>The programme guide has the story of each film, some background, and where to find the original: <a href="/guide">read it here</a>, or <a href="/picture-house-guide.pdf" download>download it as a PDF</a> to print or keep.</p>
   <h2>The screens</h2>
   <dl id="looks"></dl>

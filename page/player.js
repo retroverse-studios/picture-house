@@ -2,8 +2,8 @@
 import { SCREENS, SOUND_RATE, pairAt, whatsOn } from './reel.js';
 import { PALETTE } from './palette.js';
 const $ = (id) => document.getElementById(id), tv = $('tv'), pen = tv.getContext('2d'), title = $('title'), next = $('next'), button = $('sound');
-const { rate, plain, zone, sessions, screens, films, version } = await (await fetch('/programme.json')).json(), before = Date.now(), { time } = await (await fetch('/now')).json(), after = Date.now(), ahead = time - (before + after) / 2, CARD = 4, PART = 240;
-const house = { rate, zone: zone.hours, sessions, films }, now = () => Date.now() + ahead, make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+let { rate, plain, zone, sessions, screens, films, version } = await (await fetch('/programme.json')).json(), before = Date.now(), { time } = await (await fetch('/now')).json(), after = Date.now(), ahead = time - (before + after) / 2, CARD = 4, PART = 240;
+let house = { rate, zone: zone.hours, sessions, films }; const now = () => Date.now() + ahead, make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
 
 // Files are fetched when they are wanted, and again after a while if that fails. Reels come 20 seconds
 // at a time, and old pieces are let go
@@ -27,12 +27,14 @@ for (const s of screens) {
   $('screens').append(a); $('looks').append(make('dt', s.name), make('dd', s.about));
 }
 addEventListener('popstate', go); go();
-for (const f of films) if (!f.guide) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `, ${f.year}. ${f.by}. ${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); }
+const list = () => { $('films').replaceChildren(); for (const f of films) if (!f.guide) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `${f.year ? ', ' + f.year : ''}. ${f.by ? f.by + '. ' : ''}${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); } }; list();
+
+const name = (f) => f.title + (f.year && !f.guide ? `, ${f.year}` : '');
 
 // What is on, and when, by the visitor's own clock
 function programme() {
   const { picture, place, session, ends } = whatsOn(house, now()), list = sessions[session].films, clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), rows = []; let at = now() - (picture / rate) * 1000;
-  for (let i = 0; i < list.length && at < ends; i++) { const f = films[list[(place + i) % list.length]]; if (!f.guide) { const tr = document.createElement('tr'); tr.append(make('td', i ? clock(at - ahead) : 'Now'), make('td', `${f.title}, ${f.year}`)); if (!i) tr.className = 'on'; rows.push(tr); } at += (f.pictures / rate) * 1000; }
+  for (let i = 0; i < list.length && at < ends; i++) { const f = films[list[(place + i) % list.length]]; if (!f.guide) { const tr = document.createElement('tr'); tr.append(make('td', i ? clock(at - ahead) : 'Now'), make('td', name(f))); if (!i) tr.className = 'on'; rows.push(tr); } at += (f.pictures / rate) * 1000; }
   $('guide').replaceChildren(...rows); let from = ends;
   $('sessions').replaceChildren(...sessions.map((_, i) => sessions[(session + i) % sessions.length]).map((s, i) => {
     const li = document.createElement('li'), when = i ? `from ${clock(from - ahead)}` : `on now, until ${clock(ends - ahead)}`; if (i) from += ((sessions[(sessions.indexOf(s) + 1) % sessions.length].from - s.from + 24) % 24) * 3600000;
@@ -52,11 +54,19 @@ let image, listed = '';
     if (image?.width !== s.wide || image.height !== s.lines) { tv.width = s.wide; tv.height = s.lines; image = pen.createImageData(s.wide, s.lines); }
     for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(pairAt(s, data, (picture % PART) * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
     pen.putImageData(image, 0, 0); shown = key;
-    const t = f.guide ? f.title : `${f.title}, ${f.year}`; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }
+    const t = name(f), o = $('original'); o.hidden = !f.page; if (f.page && o.href !== f.page) o.href = f.page; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }
     const left = Math.ceil((f.pictures - picture) / rate), n = `${f.by ? f.by + '. ' : ''}Next: ${follow.title}, in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (next.textContent !== n) next.textContent = n;
   }
   requestAnimationFrame(show);
 })();
+
+// A film can join or leave while someone is watching
+setInterval(async () => {
+  try {
+    if ((await (await fetch('/now')).json()).version === version) return;
+    ({ sessions, films, version, zone } = await (await fetch('/programme.json')).json()); house = { rate, zone: zone.hours, sessions, films }; hush(); shown = listed = ''; list();
+  } catch { /* try again in a minute */ }
+}, 60000);
 
 // Sound, by the same clock. It starts after a film's title card. Browsers want a click first
 let audio = null, playing = null;                          // playing: { film, from, node }, from: when the film's sound began, in audio time

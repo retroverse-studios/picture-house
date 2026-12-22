@@ -4,6 +4,7 @@ services:
   house:
     environment:
       BEHIND_PROXY: "1"
+      SITE: picture-house.retroverse.studio
     ports: !reset []
     networks: [caddy_default]
 networks:

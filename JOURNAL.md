@@ -57,3 +57,13 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **The model's mistakes.** The dancing skeletons were lost in the grass behind them, so the scenery is darker there. One of the old title cards was left in *The General*. Its brown tint came out green, so it is grey now.
 
 **A guide to keep.** Michael asked for a programme guide to download, with the story and background of each film and a link to the original. It is a page and a PDF, made from the same notes, with pictures from the reels. Where sources disagreed, such as how many drawings Gertie took, the guide leaves the number out.
+
+## 2026-12-23, evening: a folder to drop films into
+
+**Asked.** Michael did not want to push to GitHub every time he adds a film. He asked for a folder where the picture house runs, with one for each show, and theatre names for the shows. The films in the repo stay as a starter set.
+
+**Came back.** The Early Show, The Matinee and The Late Show. A film dropped into a show's folder gets a title card, crop and colours worked out from the file, and joins while the house is open. A long one becomes eight pieces of 45 seconds. A button leads to the original film, and a terminal gives the address now and then.
+
+**Finding films.** A script asks the Internet Archive for its most watched films that are marked free. The mark is only the uploader's word: a whole season of Pokémon came up as public domain. So the script makes a list and a person chooses.
+
+**Next, perhaps.** Free-to-air television: a week's guide with set times, made-up advertisements, weather and news.

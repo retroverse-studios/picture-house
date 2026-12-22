@@ -7,11 +7,11 @@
   },
   "sessions": [
     {
-      "id": "morning",
-      "name": "Morning",
+      "id": "early-show",
+      "name": "The Early Show",
       "from": 6,
       "films": [
-        "guide-morning",
+        "guide-early-show",
         "gertie",
         "willie",
         "fiddlesticks",
@@ -20,11 +20,11 @@
       ]
     },
     {
-      "id": "afternoon",
-      "name": "Afternoon",
+      "id": "matinee",
+      "name": "The Matinee",
       "from": 12,
       "films": [
-        "guide-afternoon",
+        "guide-matinee",
         "horse",
         "train",
         "dance",
@@ -35,11 +35,11 @@
       ]
     },
     {
-      "id": "evening",
-      "name": "Evening",
+      "id": "late-show",
+      "name": "The Late Show",
       "from": 18,
       "films": [
-        "guide-evening",
+        "guide-late-show",
         "moon",
         "moonwalk",
         "skeleton",
@@ -76,11 +76,12 @@
   ],
   "films": [
     {
-      "id": "guide-morning",
-      "title": "This morning",
+      "id": "guide-early-show",
+      "title": "Coming up on The Early Show",
       "guide": true,
       "card": [
-        "MORNING"
+        "THE EARLY",
+        "SHOW"
       ],
       "look": "Sunset",
       "sound": {
@@ -108,11 +109,12 @@
       }
     },
     {
-      "id": "guide-afternoon",
-      "title": "This afternoon",
+      "id": "guide-matinee",
+      "title": "Coming up on The Matinee",
       "guide": true,
       "card": [
-        "AFTERNOON"
+        "THE",
+        "MATINEE"
       ],
       "look": "Orange",
       "sound": {
@@ -140,11 +142,12 @@
       }
     },
     {
-      "id": "guide-evening",
-      "title": "This evening",
+      "id": "guide-late-show",
+      "title": "Coming up on The Late Show",
       "guide": true,
       "card": [
-        "EVENING"
+        "THE LATE",
+        "SHOW"
       ],
       "look": "Violet",
       "sound": {

@@ -6,3 +6,6 @@
 journal-raw/
 
 films/
+
+# dropped films and their reels: they live where the picture house runs
+data/

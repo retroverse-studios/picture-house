@@ -1,0 +1,16 @@
+# Adds the drop folders: films put in DATA (./data unless you set it) join the programme.
+#   docker compose -f docker-compose.yml -f docker-compose.drop.yml up -d --build
+# On a server behind Caddy, name all three files, with docker-compose.vps.yml in the middle.
+services:
+  house:
+    volumes: ["${DATA:-./data}:/house/data:ro"]
+  drop:
+    build: { context: ., dockerfile: Dockerfile.drop }
+    container_name: picture-house-drop
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+    mem_limit: 4g
+    cpus: 3
+    volumes: ["${DATA:-./data}:/house/data"]

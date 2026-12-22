@@ -1,0 +1,13 @@
+# The converter for dropped films. It borrows the looks from two of our other projects, at fixed versions
+FROM node:22-alpine
+RUN apk add --no-cache ffmpeg git
+RUN git clone -q https://github.com/retroverse-studios/picture-cart.git /picture-cart && git -C /picture-cart checkout -q 4217474d3e0cc3084223f1510a5f54647bf6ddf7 && npm --prefix /picture-cart ci --omit=dev --ignore-scripts --no-audit --no-fund \
+ && git clone -q https://github.com/retroverse-studios/film-to-atari.git /film-to-atari && git -C /film-to-atari checkout -q bd27b58b5d5ce50ff83127a857941bd4ec464c53
+WORKDIR /house
+COPY --chmod=755 package.json programme.json ./
+COPY --chmod=755 src src
+COPY --chmod=755 tools tools
+COPY --chmod=755 reels reels
+RUN mkdir -p data films && chown node data films
+USER node
+CMD ["nice", "-n", "15", "node", "tools/drop.mjs"]

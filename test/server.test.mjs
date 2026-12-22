@@ -3,7 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { cardOf, cutsFor, named, slug } from '../tools/draft.mjs';
 import { once } from 'node:events';
 import { shrink, draw, across, ROWS } from '../src/terminal.js';
 import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
@@ -106,4 +109,25 @@ test('the house', async (t) => {
       const r = await Promise.all(Array.from({ length: 49 }, () => telnet(2200))); assert.ok(r.every((s) => { const seen = replay(s.text); return seen.cells.every(Boolean) && !seen.beyond; })); assert.ok(r.every((s) => s.ended && s.text.includes('Time is up'))); lazy.destroy();
     });
   } finally { await stop(); }
+});
+test('a dropped film gets a title, a card and a length from its file', () => {
+  assert.deepEqual(named('late-show/The_Lost  World (1925).mp4'), { title: 'The Lost World', year: 1925 }); assert.deepEqual(named('Oddity.mkv'), { title: 'Oddity' });
+  assert.equal(slug('Méliès & Co: 20,000 Leagues'), 'melies-and-co-20-000-leagues'); assert.equal(slug('???'), 'film');
+  assert.deepEqual(['Gertie', 'The Lost World', 'The Phantom of the Opera', '日本', 'Supercalifragilistic'].map(cardOf), [['GERTIE'], ['THE LOST', 'WORLD'], ['PHANTOM OF', 'THE OPERA'], ['FILM'], ['SUPERCALIF']]);
+  assert.deepEqual(cutsFor(400), [[0, 400]]); const c = cutsFor(6000); assert.equal(c.length, 8); assert.ok(c.every(([a, n], i) => a > 0 && a + n < 6000 && (!i || a >= c[i - 1][0] + n)));
+  assert.ok(cutsFor(721).every(([a, n], i, all) => !i || a >= all[i - 1][0] + n));
+});
+test('a dropped film joins and leaves while the house is open, and a broken programme changes nothing', async () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), at = (p) => path.join(data, p), base = new URL('../reels/', import.meta.url), ids = async () => (await (await fetch(home + '/programme.json')).json()).films.filter((f) => f.dropped).map((f) => f.id);
+  const lib = (stamp, films) => { for (const l of [...LOOKS, 'sound']) { fs.mkdirSync(at('reels/' + l), { recursive: true }); const e = l === 'sound' ? 'snd' : 'reel'; for (const s of SESSIONS) fs.copyFileSync(new URL(`${l}/${s.films[0]}.${e}`, base), at(`reels/${l}/${s.films[0]}.${stamp}.${e}`)); for (const f of films) fs.copyFileSync(new URL(`${l}/robbery.${e}`, base), at(`reels/${l}/${f}.${stamp}.${e}`)); }
+    fs.writeFileSync(at('next'), JSON.stringify({ stamp, films: films.map((id) => ({ id, stamp, title: '<b>Robbers 2</b>', page: 'javascript:alert(1)', sound: { name: 'x' } })), sessions: { matinee: films } })); fs.renameSync(at('next'), at('library.json')); };
+  await start({ DATA: data });
+  try {
+    assert.deepEqual(await ids(), []); lib('a1', ['robbers-2']); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
+    assert.equal((await (await fetch(home + '/reels/edges/robbers-2.reel?from=0')).arrayBuffer()).byteLength > 1508 * 100, true); assert.equal((await fetch(home + '/reels/sound/robbers-2.snd')).status, 200);
+    const page = await (await fetch(home + '/guide')).text(); assert.ok(page.includes('&lt;b&gt;Robbers 2') && !page.includes('javascript:'));
+    fs.writeFileSync(at('library.json'), '{ "stamp": '); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
+    lib('a2', []); await wait(3600); assert.deepEqual(await ids(), []); assert.ok(replay((await curl('/', 700)).text).cells.every(Boolean));
+    const r = await fetch(home + '/original', { redirect: 'manual' }); assert.equal(r.status, 302);
+  } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }
 });
