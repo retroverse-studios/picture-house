@@ -15,26 +15,31 @@ const PORT = env('PORT', 8606), TELNET = env('TELNET_PORT', 8607), MOST = env('M
 const PROXY = process.env.BEHIND_PROXY === '1', SLOW = 128 * 1024;
 
 const programme = JSON.parse(fs.readFileSync(here('programme.json'))), { rate, screens, plain } = programme;
+// Reels stay on the disk, and are read a few pictures at a time
 function load(id, look) {
-  const file = fs.readFileSync(here(`reels/${look}/${id}.reel`)), n = (file.length - 4) / SCREENS[look].size;
-  if (file.toString('latin1', 0, 4) !== MAGIC || !Number.isInteger(n)) throw new Error(`${look}/${id} is not a reel`);
-  return { reel: file.subarray(4), n };
+  const fd = fs.openSync(here(`reels/${look}/${id}.reel`)), n = (fs.fstatSync(fd).size - 4) / SCREENS[look].size;
+  if (piece(fd, 0, 4).toString('latin1') !== MAGIC || !Number.isInteger(n)) throw new Error(`${look}/${id} is not a reel`);
+  return { reel: fd, n };
 }
-const films = programme.films.map(({ id, title, year, by, page, sound }) => {
-  const reels = {}; let pictures;
-  for (const { id: look } of screens) { const { reel, n } = load(id, look); if ((pictures ??= n) !== n) throw new Error(`${look}/${id} is not as long as the others`); reels[look] = reel; }
-  return { id, title, year, by, page, pictures, sound: sound?.name, reels, track: sound && fs.readFileSync(here(`reels/sound/${id}.snd`)) };
+function piece(fd, at, long) { const b = Buffer.alloc(long), got = fs.readSync(fd, b, 0, long, at); return got === long ? b : b.subarray(0, got); }
+const pictures = (f, look, from, count) => { const { size } = SCREENS[look]; return piece(f.reels[look], 4 + from * size, Math.min(count, f.pictures - from) * size); };
+const films = programme.films.map(({ id, title, year, by, page, sound, guide }) => {
+  const reels = {}; let long;
+  for (const { id: look } of screens) { const { reel, n } = load(id, look); if ((long ??= n) !== n) throw new Error(`${look}/${id} is not as long as the others`); reels[look] = reel; }
+  return { id, title, year, by, page, guide, pictures: long, sound: sound?.name, reels, track: sound && fs.readFileSync(here(`reels/sound/${id}.snd`)) };
 });
-const about = JSON.stringify({ rate, plain, screens, films: films.map(({ reels, track, ...f }) => f) });
-const caption = (f) => ` ${f.title}, ${f.year}. ${f.by}`.slice(0, 79);
+const sessions = programme.sessions.map((s) => ({ ...s, films: s.films.map((id) => { const i = films.findIndex((f) => f.id === id); if (i < 0) throw new Error(`${s.id}: no film called ${id}`); return i; }) }));
+const house = { rate, zone: programme.zone.hours, sessions, films };
+const about = JSON.stringify({ version: Date.now().toString(36), rate, plain, zone: programme.zone, sessions, screens, films: films.map(({ reels, track, ...f }) => f) });
+const caption = (f) => (f.guide ? ` ${f.title}` : ` ${f.title}, ${f.year}. ${f.by}`).slice(0, 79), PART = 240;   // PART: the most pictures a browser may ask for at once
 
 const seats = new Set(), last = new Map();               // last, for each screen: { key, small, film }
 // One tick for all: each drawing is made once and sent to every seat that wants it.
 function tick() { for (const { id } of screens) show(id, [...seats].filter((s) => s.look === id)); }
 function show(look, watching) {
   if (!watching.length) { last.delete(look); return; }
-  const { film, picture } = whatsOn(films, rate, Date.now()), key = film + ':' + picture, was = last.get(look); if (was?.key === key) return;
-  const f = films[film], small = shrink(SCREENS[look], f.reels[look], picture * SCREENS[look].size), made = {}, now = Date.now();
+  const { film, picture } = whatsOn(house, Date.now()), key = film + ':' + picture, was = last.get(look); if (was?.key === key) return;
+  const f = films[film], small = shrink(SCREENS[look], pictures(f, look, picture, 1), 0), made = {}, now = Date.now();
   last.set(look, { key, small, film });
   for (const s of watching) {
     if (now > s.until) { leave(s, 'Time is up. Come again.'); continue; }
@@ -54,7 +59,8 @@ function sit(out, who, look = plain, colours = '256') {
 }
 function leave(s, why) { seats.delete(s); s.out.end(goodbye(why)); }
 
-const FILES = { '/player.js': ['page/player.js', 'text/javascript'], '/reel.js': ['src/reel.js', 'text/javascript'], '/palette.js': ['src/palette.js', 'text/javascript'] };
+const FILES = { '/player.js': ['page/player.js', 'text/javascript'], '/reel.js': ['src/reel.js', 'text/javascript'], '/palette.js': ['src/palette.js', 'text/javascript'], '/guide': ['page/guide.html', 'text/html; charset=utf-8'], '/picture-house-guide.pdf': ['page/picture-house-guide.pdf', 'application/pdf'] };
+const part = (f, look, from) => /^\d{1,7}$/.test(from ?? '') && Number(from) < f.pictures && pictures(f, look, Number(from), PART);
 const web = http.createServer((q, a) => {
   const url = new URL(q.url, 'http://x'), path = url.pathname, look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
   if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'text/plain', 'Only watching here.\n');
@@ -69,8 +75,8 @@ const web = http.createServer((q, a) => {
   if (path === '/programme.json') return send(200, 'application/json', about, { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
   if (path === '/now') return send(200, 'application/json', JSON.stringify({ time: Date.now(), seats: seats.size }), { 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
   if (FILES[path]) return send(200, FILES[path][1], fs.readFileSync(here(FILES[path][0])));
-  const [, folder, id, end] = path.match(/^\/reels\/([a-z-]+)\/([a-z-]+)\.(reel|snd)$/) ?? [], f = films.find((g) => g.id === id), body = folder === 'sound' ? end === 'snd' && f?.track : end === 'reel' && f && Object.hasOwn(f.reels, folder) && f.reels[folder];
-  if (body) return send(200, 'application/octet-stream', body, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+  const [, folder, id, end] = path.match(/^\/reels\/([a-z-]+)\/([a-z-]+)\.(reel|snd)$/) ?? [], f = films.find((g) => g.id === id), body = folder === 'sound' ? end === 'snd' && f?.track : end === 'reel' && f && Object.hasOwn(f.reels, folder) && part(f, folder, url.searchParams.get('from'));
+  if (body?.length) return send(200, 'application/octet-stream', body, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
   send(404, 'text/plain', 'Nothing showing here.\n');
 });
 web.headersTimeout = 10000; web.requestTimeout = 10000; web.maxConnections = MOST * 4;
@@ -82,7 +88,7 @@ const telnet = net.createServer((c) => {
   sit(c, who);
 });
 telnet.maxConnections = MOST;
-web.listen(PORT, () => console.log(`${films.length} films on ${screens.length} screens, ${Math.round(films.reduce((n, f) => n + f.pictures, 0) / rate)} seconds round. Web on ${PORT}, telnet on ${TELNET}.`));
+web.listen(PORT, () => console.log(`${films.filter((f) => !f.guide).length} films on ${screens.length} screens. ${sessions.map((s) => `${s.name}: ${(s.films.reduce((n, f) => n + films[f].pictures, 0) / rate / 60).toFixed(1)} minutes round`).join('. ')}. Web on ${PORT}, telnet on ${TELNET}.`));
 telnet.listen(TELNET);
 const stop = () => { for (const s of [...seats]) leave(s, 'The house is closing for a moment.'); setTimeout(() => process.exit(0), 300); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

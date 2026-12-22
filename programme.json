@@ -1,6 +1,52 @@
 {
   "rate": 12,
   "plain": "two-tone",
+  "zone": {
+    "name": "Perth",
+    "hours": 8
+  },
+  "sessions": [
+    {
+      "id": "morning",
+      "name": "Morning",
+      "from": 6,
+      "films": [
+        "guide-morning",
+        "gertie",
+        "willie",
+        "fiddlesticks",
+        "bunny",
+        "llamigos"
+      ]
+    },
+    {
+      "id": "afternoon",
+      "name": "Afternoon",
+      "from": 12,
+      "films": [
+        "guide-afternoon",
+        "horse",
+        "train",
+        "dance",
+        "fantasmagorie",
+        "robbery",
+        "duck",
+        "general"
+      ]
+    },
+    {
+      "id": "evening",
+      "name": "Evening",
+      "from": 18,
+      "films": [
+        "guide-evening",
+        "moon",
+        "moonwalk",
+        "skeleton",
+        "general"
+      ]
+    }
+  ],
   "screens": [
     {
       "id": "blocks",
@@ -29,6 +75,255 @@
     }
   ],
   "films": [
+    {
+      "id": "guide-morning",
+      "title": "This morning",
+      "guide": true,
+      "card": [
+        "MORNING"
+      ],
+      "look": "Sunset",
+      "sound": {
+        "name": "Can-can",
+        "medley": [
+          {
+            "time": "2/4",
+            "melody": "G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | A4e F#4e G4e Re | G4e. G4s G4e G4e | A4q G4q | G4e. G4s G4e G4e | A4q G4q | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e",
+            "chords": "G | D | G | C:1 D:1 | G | D | G | D:1 G:1 | G | C:1 G:1 | G | D:1 G:1 | G | D | G | C:1 D:1",
+            "seconds": 14.4
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-afternoon",
+      "title": "This afternoon",
+      "guide": true,
+      "card": [
+        "AFTERNOON"
+      ],
+      "look": "Orange",
+      "sound": {
+        "name": "Can-can",
+        "medley": [
+          {
+            "time": "3/4",
+            "melody": "D4h F4q | Bb4h C5q | D5h C5q | Bb4h. | C5h D5q | C5h D5q | C5h. | ~q Rq F4q | D4h F4q | Bb4h C5q | D5h C5q | Bb4h Bb4q | Bb4h C5q | Bb4q G4q Bb4q | F4h. | ~q Rq F4q",
+            "chords": "Bb | Bb | Bb | Bb | F | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | F",
+            "seconds": 18
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "guide-evening",
+      "title": "This evening",
+      "guide": true,
+      "card": [
+        "EVENING"
+      ],
+      "look": "Violet",
+      "sound": {
+        "name": "Can-can",
+        "medley": [
+          {
+            "time": "3/4",
+            "melody": "D4h F4q | Bb4h C5q | D5h C5q | Bb4h. | C5h D5q | C5h D5q | C5h. | ~q Rq F4q | D4h F4q | Bb4h C5q | D5h C5q | Bb4h Bb4q | Bb4h C5q | Bb4q G4q Bb4q | F4h. | ~q Rq F4q",
+            "chords": "Bb | Bb | Bb | Bb | F | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | F",
+            "seconds": 18
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "general",
+      "title": "The General: the highlights",
+      "year": 1926,
+      "by": "Buster Keaton and Clyde Bruckman",
+      "card": [
+        "THE",
+        "GENERAL"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://archive.org/download/The_General_Buster_Keaton/The_General_512kb.mp4",
+      "page": "https://archive.org/details/The_General_Buster_Keaton",
+      "ink": "White on black",
+      "scenes": [
+        {
+          "say": [
+            "HIS TWO",
+            "LOVES"
+          ],
+          "cut": [
+            128,
+            13
+          ]
+        },
+        {
+          "say": [
+            "SPIES TAKE",
+            "HIS TRAIN"
+          ],
+          "cut": [
+            898,
+            16
+          ]
+        },
+        {
+          "say": [
+            "HE GIVES",
+            "CHASE"
+          ],
+          "cut": [
+            1012,
+            10
+          ]
+        },
+        {
+          "cut": [
+            1046,
+            8
+          ]
+        },
+        {
+          "say": [
+            "HE FINDS",
+            "A CANNON"
+          ],
+          "cut": [
+            1298,
+            50
+          ]
+        },
+        {
+          "cut": [
+            1350,
+            46
+          ]
+        },
+        {
+          "say": [
+            "LOGS ON",
+            "THE TRACK"
+          ],
+          "cut": [
+            1546,
+            38
+          ]
+        },
+        {
+          "say": [
+            "HE MISSES",
+            "AN ARMY"
+          ],
+          "cut": [
+            1776,
+            40
+          ]
+        },
+        {
+          "say": [
+            "THE BRIDGE",
+            "IS BURNING"
+          ],
+          "cut": [
+            4096,
+            19
+          ]
+        },
+        {
+          "say": [
+            "A SOLDIER",
+            "AT LAST"
+          ],
+          "cut": [
+            4664,
+            42
+          ]
+        }
+      ],
+      "contrast": 0.35,
+      "clip": 95,
+      "sound": {
+        "name": "A medley of old tunes on the piano",
+        "medley": [
+          {
+            "time": "6/8",
+            "melody": "D4e G4e G4e G4q A4e | Bb4q A4e Bb4q G4e | F4q.~q D4e | F4q.~q G4e | D4e G4e G4e G4q A4e | Bb4q A4e Bb4q D5e | D5q.~q Bb4e | D5q.~q Bb4s C5s",
+            "chords": "Gm | Gm | Bb | Bb | Gm | Gm | Bb | F",
+            "seconds": 10
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          },
+          {
+            "time": "2/4",
+            "melody": "G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | A4e F#4e G4e Re | G4e. G4s G4e G4e | A4q G4q | G4e. G4s G4e G4e | A4q G4q | G4e G4e G4e. G4s | A4e A4e A4q | B4e. C5s D5e G4e | F#4e. G4s A4e D4e",
+            "chords": "G | D | G | C:1 D:1 | G | D | G | D:1 G:1 | G | C:1 G:1 | G | D:1 G:1 | G | D | G | C:1 D:1",
+            "seconds": 14.4
+          },
+          {
+            "time": "2/4",
+            "melody": "F4q F4q | ~e F4e G4e A4e | Bb4q D5q | ~q D5e C5e | Bb4q G4q | ~q Bb4q | F4h | ~e Re Bb4e D4e | F4q F4q | ~e F4e G4e A4e | Bb4q D5q | ~q Bb4e B4e | C5q G4q | A4q Bb4q | C5h | ~q Rq | F4q F4q | ~q G4e A4e | Bb4q D5q | ~q Rq | Eb5q G4q | Bb4q C5q | D5h | ~e Re Bb4e C5e",
+            "chords": "Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb | Bb | Bb | Bb | Bb:1 G:1 | C | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb",
+            "seconds": 17
+          },
+          {
+            "time": "2/4",
+            "melody": "D4h | E4e G4e F#4e E4e | A4q A4q | A4e B4e F#4e G4e | E4q E4q | E4e G4e F#4e E4e | D4e D5e C#5e B4e | A4e G4e F#4e E4e",
+            "chords": "D | A | D | D | A | A | D | A",
+            "seconds": 8
+          }
+        ]
+      },
+      "filter": "hue=s=0,eq=gamma=1.3,"
+    },
     {
       "id": "horse",
       "title": "The Horse in Motion",
@@ -94,6 +389,35 @@
       }
     },
     {
+      "id": "skeleton",
+      "title": "The Skeleton Dance",
+      "year": 1929,
+      "by": "Walt Disney and Ub Iwerks",
+      "card": [
+        "SKELETON",
+        "DANCE"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://archive.org/download/videoplayback-5_20260207/videoplayback-5.mp4",
+      "page": "https://archive.org/details/videoplayback-5_20260207",
+      "ink": "White on black",
+      "cuts": [
+        [
+          24,
+          303
+        ]
+      ],
+      "crop": "480:336:0:12",
+      "contrast": 0.35,
+      "clip": 95,
+      "sound": {
+        "name": "The film's own music, by Carl Stalling",
+        "music": true
+      },
+      "filter": "curves=all='0/0 0.35/0.1 0.59/0.22 0.74/0.93 1/1':enable='gte(t,62)',"
+    },
+    {
       "id": "moon",
       "title": "A Trip to the Moon",
       "year": 1902,
@@ -122,6 +446,41 @@
         "colour-cells",
         "moviecart"
       ]
+    },
+    {
+      "id": "moonwalk",
+      "title": "Apollo 11: walking on the Moon",
+      "year": 1969,
+      "by": "NASA",
+      "card": [
+        "MOONWALK"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://images-assets.nasa.gov/video/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795~mobile.mp4",
+      "page": "https://images.nasa.gov/details/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795",
+      "ink": "White on black",
+      "cuts": [
+        [
+          95,
+          80
+        ],
+        [
+          1560,
+          45
+        ],
+        [
+          1785,
+          40
+        ]
+      ],
+      "crop": "240:168:40:6",
+      "contrast": 0.35,
+      "clip": 100,
+      "sound": {
+        "name": "The astronauts and Houston",
+        "voice": true
+      }
     },
     {
       "id": "robbery",
@@ -227,6 +586,34 @@
       "lines": true
     },
     {
+      "id": "willie",
+      "title": "Steamboat Willie",
+      "year": 1928,
+      "by": "Walt Disney and Ub Iwerks",
+      "card": [
+        "STEAMBOAT",
+        "WILLIE"
+      ],
+      "look": "Silver",
+      "hue": 0,
+      "from": "https://upload.wikimedia.org/wikipedia/commons/2/20/Steamboat_Willie_%28Oswald_2007_DVD_version%29.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Steamboat_Willie_(Oswald_2007_DVD_version).webm",
+      "ink": "White on black",
+      "cuts": [
+        [
+          15,
+          439
+        ]
+      ],
+      "crop": "490:400:115:50",
+      "contrast": 0.35,
+      "clip": 10,
+      "sound": {
+        "name": "The film's own music and voices",
+        "music": true
+      }
+    },
+    {
       "id": "duck",
       "title": "Duck and Cover",
       "year": 1951,
@@ -254,6 +641,32 @@
       }
     },
     {
+      "id": "fiddlesticks",
+      "title": "Fiddlesticks",
+      "year": 1930,
+      "by": "Ub Iwerks",
+      "card": [
+        "FIDDLE",
+        "STICKS"
+      ],
+      "look": "Green",
+      "hue": "all",
+      "from": "https://archive.org/download/Fiddlesticks1930UbIwerks/Fiddlesticks%201930%20%20Ub%20Iwerks.mp4",
+      "page": "https://archive.org/details/Fiddlesticks1930UbIwerks",
+      "ink": "Green on black",
+      "cuts": [
+        [
+          10,
+          350
+        ]
+      ],
+      "colour": 1.4,
+      "sound": {
+        "name": "The film's own music",
+        "music": true
+      }
+    },
+    {
       "id": "bunny",
       "title": "Big Buck Bunny",
       "year": 2008,
@@ -277,6 +690,33 @@
       "ink": "White on black",
       "sound": {
         "name": "The film's own music, by Jan Morgenstern",
+        "music": true
+      }
+    },
+    {
+      "id": "llamigos",
+      "title": "Caminandes: Llamigos",
+      "year": 2016,
+      "by": "Blender Institute",
+      "card": [
+        "LLAMIGOS"
+      ],
+      "look": "Orange",
+      "hue": "all",
+      "from": "https://video.blender.org/download/web-videos/23f3ef79-15dc-44c5-aa45-cf92e78a4509-360.mp4",
+      "page": "https://studio.blender.org/films/caminandes-3/",
+      "ink": "Orange on black",
+      "cuts": [
+        [
+          4,
+          131
+        ]
+      ],
+      "crop": "514:360:63:0",
+      "colour": 1.4,
+      "clip": 60,
+      "sound": {
+        "name": "The film's own music and sounds",
         "music": true
       }
     }

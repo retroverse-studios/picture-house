@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { shrink, draw, across, ROWS } from '../src/terminal.js';
 import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
 
-const LOOKS = Object.keys(SCREENS), { films: FILMS, rate: RATE, plain: PLAIN } = JSON.parse(fs.readFileSync(new URL('../programme.json', import.meta.url)));
+const LOOKS = Object.keys(SCREENS), { films: FILMS, rate: RATE, plain: PLAIN, sessions: SESSIONS } = JSON.parse(fs.readFileSync(new URL('../programme.json', import.meta.url)));
 const WEB = 18606, TEL = 18607, home = `http://127.0.0.1:${WEB}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let child;
 async function start(env = {}) {
@@ -52,8 +52,15 @@ test('drawing only what changed ends with the same screen as drawing it all, on 
       const a = replay(text, wide), b = replay(draw(null, was, 'x', colours), wide); assert.deepEqual(a.cells, b.cells); assert.ok(!a.beyond && b.cells.every(Boolean)); }
   }
 });
-test('the clock goes round every film and back to the first', () => {
-  const f = [{ pictures: 24 }, { pictures: 12 }]; assert.deepEqual([0, 1999, 2000, 2999, 3000].map((t) => { const w = whatsOn(f, 12, t); return [w.film, w.picture]; }), [[0, 0], [0, 23], [1, 0], [1, 11], [0, 0]]);
+test('the clock starts each session at its hour, goes round its films, and runs the last one past midnight', () => {
+  const h = { rate: 12, zone: 8, sessions: [{ from: 6, films: [0] }, { from: 12, films: [1, 0] }, { from: 18, films: [2] }], films: [{ pictures: 12 }, { pictures: 24 }, { pictures: 36 }] };
+  const at = (t) => { const w = whatsOn(h, Date.parse(`2026-12-23T${t}+08:00`)); return [w.session, w.film, w.picture, w.next, new Date(w.ends).toISOString().slice(8, 13)]; };
+  assert.deepEqual(['05:59:59', '06:00:00', '12:00:00', '12:00:02', '12:00:03', '18:00:01', '00:00:00'].map(at), [[2, 2, 24, 2, '22T22'], [0, 0, 0, 0, '23T04'], [1, 1, 0, 0, '23T10'], [1, 0, 0, 1, '23T10'], [1, 1, 0, 0, '23T10'], [2, 2, 12, 2, '23T22'], [2, 2, 0, 2, '22T22']]);
+});
+test('every session opens with its guide, and every film is in a session', () => {
+  const ids = FILMS.map((f) => f.id), shown = SESSIONS.flatMap((s) => s.films); assert.equal(new Set(ids).size, ids.length);
+  for (const s of SESSIONS) { assert.ok(FILMS.find((f) => f.id === s.films[0]).guide); assert.equal(s.films.filter((i) => FILMS.find((f) => f.id === i).guide).length, 1); }
+  for (const i of ids) assert.ok(shown.includes(i), i); for (const i of shown) assert.ok(ids.includes(i), i);
 });
 test('the house', async (t) => {
   await start();
@@ -77,8 +84,8 @@ test('the house', async (t) => {
     await t.test('a browser gets a page, and the programme and reels', async () => {
       const get = (p) => fetch(home + p, { headers: { 'user-agent': 'Mozilla/5.0' } });
       assert.match(await (await get('/')).text(), /<canvas/); const { films } = await (await get('/programme.json')).json(); assert.equal(films.length, FILMS.length); assert.ok(!/"(reels|track|tune)"/.test(JSON.stringify(films)));
-      const sizes = await Promise.all(films.flatMap((f) => LOOKS.map(async (l) => (await (await get(`/reels/${l}/${f.id}.reel`)).arrayBuffer()).byteLength === f.pictures * SCREENS[l].size))); assert.ok(sizes.every(Boolean));
-      for (const p of ['/../package.json', '/%2e%2e/src/server.mjs', '/reels/../../README.md', '/nothing', '/reels/nothing/horse.reel', '/reels/constructor/horse.reel', '/reels/sound/train.snd', '/reels/sound/horse.reel']) assert.equal((await get(p)).status, 404);
+      const sizes = await Promise.all(films.flatMap((f) => LOOKS.map(async (l) => { const size = async (n) => (await (await get(`/reels/${l}/${f.id}.reel?from=${n}`)).arrayBuffer()).byteLength / SCREENS[l].size, last = f.pictures - 1; return (await size(0)) === Math.min(240, f.pictures) && (await size(last)) === 1 && (await get(`/reels/${l}/${f.id}.reel?from=${f.pictures}`)).status === 404; }))); assert.ok(sizes.every(Boolean));
+      for (const p of ['/../package.json', '/%2e%2e/src/server.mjs', '/reels/../../README.md', '/nothing', '/reels/nothing/horse.reel', '/reels/constructor/horse.reel', '/reels/sound/train.snd', '/reels/sound/horse.reel', '/reels/blocks/horse.reel', '/reels/blocks/horse.reel?from=-1']) assert.equal((await get(p)).status, 404);
       assert.equal((await fetch(home + '/', { method: 'POST', body: 'x' })).status, 405);
     });
     await t.test('seats are given back, and one visitor gets four at most', async () => {
@@ -89,6 +96,11 @@ test('the house', async (t) => {
   } finally { await stop(); }
   await start({ MOST: 50, MOST_EACH: 50, MINUTES: 0.02 });
   try {
+    await t.test('the programme guide covers every film, as a page and as a PDF', async () => {
+      const page = await (await fetch(home + '/guide')).text(), pdf = await fetch(home + '/picture-house-guide.pdf'), notes = JSON.parse(fs.readFileSync(new URL('../guide-notes.json', import.meta.url)));
+      for (const f of FILMS.filter((g) => !g.guide)) { assert.ok(notes[f.id], f.id); assert.ok(page.includes(`<article id="${f.id}">`), f.id); assert.ok(page.includes(`href="${f.page}"`), f.page); }
+      assert.equal(pdf.headers.get('content-type'), 'application/pdf'); assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+    });
     await t.test('fifty watch at once, one of them not reading, and time runs out', async () => {
       const lazy = net.connect(TEL, '127.0.0.1'); lazy.on('error', () => {}); lazy.pause();
       const r = await Promise.all(Array.from({ length: 49 }, () => telnet(2200))); assert.ok(r.every((s) => { const seen = replay(s.text); return seen.cells.every(Boolean) && !seen.beyond; })); assert.ok(r.every((s) => s.ended && s.text.includes('Time is up'))); lazy.destroy();

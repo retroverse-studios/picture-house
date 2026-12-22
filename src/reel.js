@@ -38,7 +38,14 @@ export function pairAt(s, reel, at, x, y) {
 }
 
 // What is on now. Everyone sees the same moment, because it is worked out from the clock.
-export function whatsOn(films, rate, ms) {
-  const all = films.reduce((n, f) => n + f.pictures, 0); let n = Math.floor((ms / 1000) * rate) % all;
-  for (let i = 0; i < films.length; i++) { if (n < films[i].pictures) return { film: i, picture: n }; n -= films[i].pictures; }
+// The day has sessions, each a list of films that starts at its own hour and goes round until the
+// next. house: { rate, zone: hours ahead of UTC, sessions: [{ from: hour, films }], films: [{ pictures }] },
+// where a session's films are places in the list of all films. The last session runs past midnight.
+const DAY = 86400000, HOUR = 3600000;
+export function whatsOn({ rate, zone, sessions, films }, ms) {
+  const today = (((ms + zone * HOUR) % DAY) + DAY) % DAY; let session = sessions.length - 1; sessions.forEach((s, i) => { if (today >= s.from * HOUR) session = i; });
+  if (today < sessions[0].from * HOUR) session = sessions.length - 1;
+  const s = sessions[session], since = (today - s.from * HOUR + DAY) % DAY, ends = ms - since + ((sessions[(session + 1) % sessions.length].from - s.from + 24) % 24 || 24) * HOUR;
+  const all = s.films.reduce((n, f) => n + films[f].pictures, 0), gone = Math.floor((since / 1000) * rate); let n = gone % all;
+  for (let i = 0; i < s.films.length; i++) { const f = s.films[i]; if (n < films[f].pictures) return { film: f, picture: n, place: i, session, ends, next: s.films[(i + 1) % s.films.length], turn: `${session}:${gone - n}` }; n -= films[f].pictures; }
 }

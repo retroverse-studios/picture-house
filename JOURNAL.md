@@ -41,3 +41,19 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **The front door.** Two-tone is now the look at the plain address. Film to Atari no longer makes Blocks, so this is its home. It is made with Picture Cart.
 
 **Next.** More films. The README now says how to add one.
+
+## 2026-12-23, later: morning, afternoon and evening
+
+**Asked.** Michael wondered about a whole film. Ninety minutes would bury the short ones, and most people would arrive in the middle. His answer was highlights of 5 to 10 minutes, more short films and cartoons, a guide to what is coming up, and three programmes a day, as they would not all fit on one.
+
+**Came back.** Six more films: *Steamboat Willie*, *The Skeleton Dance*, *Fiddlesticks*, *Caminandes: Llamigos*, the Apollo 11 moonwalk, and *The General* in five minutes with story cards in our own letters. Each session opens with a guide that shows a few seconds of each film and says how soon it starts. The house keeps Perth time.
+
+**Turned down.** *It's a Wonderful Life*, as its story and music have had owners. A copy of *Nosferatu* that the Internet Archive offers freely, as it ends with the copyright notice of a modern restoration.
+
+**The rights.** The three old cartoons are out of copyright in the United States. Their makers died too recently for that to be sure in Australia. Michael knows this and is comfortable with it.
+
+**Pieces.** Reels were read into memory whole, and a browser waited for a whole film. Now both work a few seconds at a time.
+
+**The model's mistakes.** The dancing skeletons were lost in the grass behind them, so the scenery is darker there. One of the old title cards was left in *The General*. Its brown tint came out green, so it is grey now.
+
+**A guide to keep.** Michael asked for a programme guide to download, with the story and background of each film and a link to the original. It is a page and a PDF, made from the same notes, with pictures from the reels. Where sources disagreed, such as how many drawings Gertie took, the guide leaves the number out.

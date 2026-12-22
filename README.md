@@ -2,7 +2,7 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
-One programme, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
+Morning, afternoon and evening programmes, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
 
 ```
 curl -N picture-house.retroverse.studio           # in a terminal. Ctrl-C to leave
@@ -40,15 +40,17 @@ The looks, the piano and most of the new films come from [Film to Atari](https:/
 
 ## How it works
 
-Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. A browser gets the reels of the screen it is on and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
+The day has three sessions, in Perth time: morning from 6, afternoon from 12, and evening from 18 until morning. Each opens with a guide to what is coming up, then goes round its films until the next session starts. A film that is on when the session ends is cut short.
 
-Eight of the nine films have sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
+Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. The server reads reels from the disk a piece at a time. A browser gets the reels of the screen it is on, 20 seconds at a time, and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
+
+Every film but one have sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
 
 There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for one address) and `MINUTES` (60 a visit).
 
 | Path | What it is |
 | --- | --- |
-| [`programme.json`](programme.json) | The films, in order, with where each came from and how it is coloured |
+| [`programme.json`](programme.json) | The sessions, and the films, with where each came from and how it is coloured |
 | [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart), [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
 | [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
 | [`src/server.mjs`](src/server.mjs), [`src/terminal.js`](src/terminal.js) | The server, and the drawing for a terminal |
@@ -67,7 +69,10 @@ Visitors only watch. The programme is a file in this repo, and changing it takes
    - `cuts`: which seconds, as `[[start, length]]`. `crop`: which part of the frame, as `width:height:left:top`. Leave it out for the middle.
    - `ink`: the colours of Edges. `tint`: a colour for a black and white film. `hue`: the colour on Blocks, 0 to 15, or `"all"`.
    - `sound`: `{ "name": "...", "voice": true }` for the film's own speech, `"music": true` for its own music, or a `tune` for the piano. Leave it out for a silent film.
-2. `node tools/make-reels.mjs my-film` makes all five reels and the sound.
+   - `scenes`, in place of `cuts`, tells a long film in parts: `[{ "say": ["HE GIVES", "CHASE"], "cut": [start, length] }]`. `say` is a card in our lettering, and may be left out.
+   - Then add its `id` to one or more of the `sessions`.
+2. `node tools/make-reels.mjs my-film` makes all five reels and the sound, and the guides again.
+   - Write its story and background in `guide-notes.json`, then run `node tools/make-guide.mjs`, which makes the programme guide as a page (`/guide`) and a PDF. It needs ImageMagick and Google Chrome.
 3. `node tools/sheet.mjs out.png two-tone my-film` makes a picture to look over. Then `npm start` and watch it.
 4. `npm test`, and commit the reels with the entry. Say in this file and on the page where the film is from.
 5. On the server: `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build`.
@@ -87,12 +92,18 @@ The looks and the piano are borrowed from Film to Atari, and Blocks from Picture
 | Winsor McCay, *Gertie the Dinosaur*, 1914, her dance | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gertie_the_Dinosaur.ogv) |
 | Archer Productions, *Duck and Cover*, 1951, one part | [Internet Archive](https://archive.org/details/DuckandC1951) |
 | Blender Foundation, *Big Buck Bunny*, 2008, eight seconds | [Blender](https://peach.blender.org/) |
+| Buster Keaton and Clyde Bruckman, *The General*, 1926, five minutes of highlights | [Internet Archive](https://archive.org/details/The_General_Buster_Keaton) |
+| Walt Disney and Ub Iwerks, *Steamboat Willie*, 1928 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Steamboat_Willie_(Oswald_2007_DVD_version).webm) |
+| Walt Disney and Ub Iwerks, *The Skeleton Dance*, 1929 | [Internet Archive](https://archive.org/details/videoplayback-5_20260207) |
+| Ub Iwerks, *Fiddlesticks*, 1930 | [Internet Archive](https://archive.org/details/Fiddlesticks1930UbIwerks) |
+| NASA, the Apollo 11 moonwalk, 1969, three parts | [NASA](https://images.nasa.gov/details/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795) |
+| Blender Institute, *Caminandes: Llamigos*, 2016 | [Blender Studio](https://studio.blender.org/films/caminandes-3/) |
 
-Wikimedia Commons marks its seven as public domain, and the Internet Archive marks *Duck and Cover* so. The person who put the Méliès copy on the Internet Archive ticked a Creative Commons licence there, although the film itself is old enough to be free.
+Wikimedia Commons marks its films as public domain, and the Internet Archive marks *Duck and Cover*, *The General*, *The Skeleton Dance* and *Fiddlesticks* so. Those marks are about the United States, and other countries' rules differ. *Steamboat Willie*, *The Skeleton Dance* and *Fiddlesticks* are out of copyright there by age. Disney still holds trademarks, and has no part in this. NASA says its material is generally not under copyright, and has no part in this either. The person who put the Méliès copy on the Internet Archive ticked a Creative Commons licence there, although the film itself is old enough to be free.
 
-The piano tunes are old songs, out of copyright; [`programme.json`](programme.json) names them. Any sound added to the silent films' copies was left out. *Duck and Cover* keeps its narrator and *Big Buck Bunny* its music.
+The piano tunes are old songs, out of copyright; [`programme.json`](programme.json) names them. Any sound added to the silent films' copies was left out. The films made with sound keep their own.
 
-*Big Buck Bunny* is (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The music is by Jan Morgenstern. We cut out eight seconds and redrew them in the console's colours.
+*Big Buck Bunny* is (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The music is by Jan Morgenstern. We cut out eight seconds and redrew them in the console's colours. *Caminandes: Llamigos* is by the Blender Institute, 2016, under the same licence. We cut its credits and redrew it.
 
 The idea owes a lot to the *Star Wars* that played in text at `towel.blinkenlights.nl`.
 
@@ -104,4 +115,4 @@ The code and the words here were written by generative AI models under my direct
 
 ## Licence
 
-[MIT](LICENSE) for everything written here, except the *Big Buck Bunny* reels and sound in `reels/`, which are [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). This project is not made or approved by Atari.
+[MIT](LICENSE) for everything written here, except the *Big Buck Bunny* and *Llamigos* reels and sound in `reels/`, which are [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). This project is not made or approved by Atari.

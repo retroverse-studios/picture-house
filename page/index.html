@@ -14,7 +14,7 @@
   canvas { display: block; width: 100%; aspect-ratio: 10 / 7; background: #000; image-rendering: pixelated; border: 10px solid #1d1d25; box-sizing: border-box; }
   nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } nav a, button { font: inherit; padding: 5px 12px; background: #1d1d25; color: #ecebe4; border: 1px solid #55545f; border-radius: 4px; text-decoration: none; cursor: pointer; }
   nav a[aria-current] { background: #fcfc54; color: #0b0b0e; border-color: #fcfc54; } :focus-visible { outline: 3px solid #8cc4f5; outline-offset: 2px; }
-  #about { margin: 10px 0 0; } #sound { margin: 0 0 20px; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
+  td { padding: 2px 18px 2px 0; vertical-align: top; } td:first-child { white-space: nowrap; color: #aaa9b3; font-variant-numeric: tabular-nums; } tr.on td { color: #fcfc54; font-weight: 700; } #sound { margin: 0 0 20px; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
   #title { font-weight: 700; margin: 14px 0 0; font-size: 20px; } #next { margin: 0 0 26px; color: #aaa9b3; }
   h2 { font-size: 21px; margin: 34px 0 6px; }
   .line { background: #1d1d25; padding: 12px 14px; overflow-x: auto; } a { color: #8cc4f5; }
@@ -29,13 +29,19 @@
   <p>Old films as an Atari 2600 would show them, playing round the clock. Every screen shows the same film at the same moment, each in a look of its own, so you can change screens in the middle of a scene and compare them.</p>
   <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Edges suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
+  <h2>What's on</h2>
+  <table id="guide"></table>
+  <p>Times are in your own time zone. Each session goes round and round, so if you miss a film it will be back.</p>
+  <ul id="sessions"></ul>
+  <p>The house keeps Perth time, in Western Australia: morning starts at 6, afternoon at 12 and evening at 6, and the evening runs all night.</p>
+  <p>The programme guide has the story of each film, some background, and where to find the original: <a href="/guide">read it here</a>, or <a href="/picture-house-guide.pdf" download>download it as a PDF</a> to print or keep.</p>
   <h2>The screens</h2>
   <dl id="looks"></dl>
   <p>On a console, every screen but Blocks flickers: each dot is lit in every other TV frame. This page shows the average, which is about what an eye sees. It plays 12 pictures a second on every screen. A real MovieCart can play more.</p>
   <p><a href="https://github.com/lodefmode/moviecart">MovieCart</a> is Lodef Mode's work. It came first and does far more than we do. Our program makes pictures laid out the way it lays them out, and uses none of its code. The other new looks come from our <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a>, where you can save films as cartridges or make one from your own clip. It also says <a href="https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md">whose methods the looks use</a>.</p>
   <h2>The films</h2>
   <ul id="films"></ul>
-  <p>All but the last are in the public domain. <i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>, with music by Jan Morgenstern, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We cut out eight seconds and redrew them in the console's colours. The dancer's colours come from the hand-painted film. The colours of the other old films are ours. The sound is what an ordinary cartridge can play under a picture: 16 levels, 7,850 times a second. The tunes are old songs, out of copyright, played by a small program. <i>Duck and Cover</i> and <i>Big Buck Bunny</i> have their own sound. The others were made as silent films.</p>
+  <p>All but two are in the public domain in the United States, as far as we can tell. <i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>, with music by Jan Morgenstern. <i>Caminandes: Llamigos</i> is by the <a href="https://studio.blender.org/films/caminandes-3/">Blender Institute</a>, 2016. Both are under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We cut both and redrew them in the console's colours. The moonwalk is NASA's film, and NASA has no part in this site. Nor has Disney. We wrote the story cards in <i>The General</i>. The dancer's colours come from the hand-painted film. The colours of the other old films are ours. The sound is what an ordinary cartridge can play under a picture: 16 levels, 7,850 times a second. The tunes are old songs, out of copyright, played by a small program. A film that was made with sound has its own. The others were made as silent films.</p>
   <h2>Who made this, and how</h2>
   <p>I am Michael Borck. I have followed the Atari 2600 scene for years and I am not an expert on the machine. The people who worked out the hardware and shared what they knew are. This was made with the help of generative AI models, under my direction, and <a href="https://github.com/retroverse-studios/picture-house/blob/main/AI-USE.md">AI-USE.md</a> has the details.</p>
   <p>Part of <a href="https://2600-goggles.retroverse.studio/">2600 Goggles</a>, from <a href="https://retroverse.studio/">RetroVerse Studios</a>. Not made or approved by Atari.</p>

@@ -2,16 +2,17 @@
 import { SCREENS, SOUND_RATE, pairAt, whatsOn } from './reel.js';
 import { PALETTE } from './palette.js';
 const $ = (id) => document.getElementById(id), tv = $('tv'), pen = tv.getContext('2d'), title = $('title'), next = $('next'), button = $('sound');
-const { rate, plain, screens, films } = await (await fetch('/programme.json')).json(), before = Date.now(), { time } = await (await fetch('/now')).json(), after = Date.now(), ahead = time - (before + after) / 2, CARD = 4;
-const now = () => Date.now() + ahead, make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+const { rate, plain, zone, sessions, screens, films, version } = await (await fetch('/programme.json')).json(), before = Date.now(), { time } = await (await fetch('/now')).json(), after = Date.now(), ahead = time - (before + after) / 2, CARD = 4, PART = 240;
+const house = { rate, zone: zone.hours, sessions, films }, now = () => Date.now() + ahead, make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
 
-// Files are fetched when they are wanted, and again after a while if that fails
+// Files are fetched when they are wanted, and again after a while if that fails. Reels come 20 seconds
+// at a time, and old pieces are let go
 const files = new Map();
 function get(path) {
-  if (!files.has(path)) { const f = { data: null }; files.set(path, f); fetch(path).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { f.data = new Uint8Array(b); }).catch(() => setTimeout(() => files.delete(path), 3000)); }
+  if (!files.has(path)) { const f = { data: null }; files.set(path, f); if (files.size > 12) files.delete(files.keys().next().value); fetch(path).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { f.data = new Uint8Array(b); }).catch(() => setTimeout(() => files.delete(path), 3000)); }
   return files.get(path).data;
 }
-const reel = (f) => get(`/reels/${look}/${f.id}.reel`), track = (f) => get(`/reels/sound/${f.id}.snd`);
+const reel = (f, n) => get(`/reels/${look}/${f.id}.reel?from=${n - (n % PART)}&v=${version}`), track = (f) => get(`/reels/sound/${f.id}.snd?v=${version}`);
 
 // The screens: each has an address, and changing over keeps the place and the sound
 let look, shown = '';
@@ -26,21 +27,33 @@ for (const s of screens) {
   $('screens').append(a); $('looks').append(make('dt', s.name), make('dd', s.about));
 }
 addEventListener('popstate', go); go();
-for (const f of films) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `, ${f.year}. ${f.by}. ${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); }
+for (const f of films) if (!f.guide) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `, ${f.year}. ${f.by}. ${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); }
+
+// What is on, and when, by the visitor's own clock
+function programme() {
+  const { picture, place, session, ends } = whatsOn(house, now()), list = sessions[session].films, clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), rows = []; let at = now() - (picture / rate) * 1000;
+  for (let i = 0; i < list.length && at < ends; i++) { const f = films[list[(place + i) % list.length]]; if (!f.guide) { const tr = document.createElement('tr'); tr.append(make('td', i ? clock(at - ahead) : 'Now'), make('td', `${f.title}, ${f.year}`)); if (!i) tr.className = 'on'; rows.push(tr); } at += (f.pictures / rate) * 1000; }
+  $('guide').replaceChildren(...rows); let from = ends;
+  $('sessions').replaceChildren(...sessions.map((_, i) => sessions[(session + i) % sessions.length]).map((s, i) => {
+    const li = document.createElement('li'), when = i ? `from ${clock(from - ahead)}` : `on now, until ${clock(ends - ahead)}`; if (i) from += ((sessions[(sessions.indexOf(s) + 1) % sessions.length].from - s.from + 24) % 24) * 3600000;
+    li.append(make('b', s.name), ` (${when}): ${s.films.map((f) => films[f]).filter((f) => !f.guide).map((f) => f.title).join(', ')}.`); return li;
+  }));
+}
 
 // A dot on a screen that flickers is seen as half of one colour and half of the other, as light adds up
 const light = (v) => (v / 255) ** 2.2, mixed = [];
 const seen = (pair) => (mixed[pair] ??= PALETTE[pair >> 7].map((v, c) => Math.round(255 * ((light(v) + light(PALETTE[pair & 127][c])) / 2) ** (1 / 2.2))));
-let image;
+let image, listed = '';
 (function show() {
-  const { film, picture } = whatsOn(films, rate, now()), f = films[film], follow = films[(film + 1) % films.length], s = SCREENS[look], data = reel(f); if (picture > f.pictures - 30 * rate) reel(follow);
+  const { film, picture, next: after, turn } = whatsOn(house, now()), f = films[film], follow = films[after], s = SCREENS[look], data = reel(f, picture), soon = picture + 8 * rate; if (soon < f.pictures) reel(f, soon); else reel(follow, 0);
+  if (turn !== listed) { listed = turn; programme(); }
   const key = `${look}:${film}:${picture}`;
   if (key !== shown && data) {
     if (image?.width !== s.wide || image.height !== s.lines) { tv.width = s.wide; tv.height = s.lines; image = pen.createImageData(s.wide, s.lines); }
-    for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(pairAt(s, data, picture * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
+    for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(pairAt(s, data, (picture % PART) * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
     pen.putImageData(image, 0, 0); shown = key;
-    const t = `${f.title}, ${f.year}`; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }
-    const left = Math.ceil((f.pictures - picture) / rate), n = `${f.by}. Next: ${follow.title}, in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (next.textContent !== n) next.textContent = n;
+    const t = f.guide ? f.title : `${f.title}, ${f.year}`; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }
+    const left = Math.ceil((f.pictures - picture) / rate), n = `${f.by ? f.by + '. ' : ''}Next: ${follow.title}, in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (next.textContent !== n) next.textContent = n;
   }
   requestAnimationFrame(show);
 })();
@@ -55,9 +68,9 @@ function waveOf(f, bytes) {
 }
 function listen() {
   if (audio?.state !== 'running') return;
-  const { film } = whatsOn(films, rate, now()), f = films[film], follow = films[(film + 1) % films.length]; if (follow.sound) track(follow);
+  const { film, picture, next: after } = whatsOn(house, now()), f = films[film], follow = films[after]; if (follow.sound) track(follow);
   // How far in we are, finer than one picture
-  const all = films.reduce((n, g) => n + g.pictures, 0) / rate, start = films.slice(0, film).reduce((n, g) => n + g.pictures, 0) / rate, at = ((now() / 1000) % all) - start - CARD;
+  const at = (picture + (((now() % 86400000) / 1000) * rate) % 1) / rate - CARD;
   if (playing && (playing.film !== film || Math.abs(audio.currentTime - playing.from - at) > 0.12)) hush();
   const bytes = f.sound && track(f); if (playing || !bytes || at > f.pictures / rate - CARD - 0.1) return;
   const node = audio.createBufferSource(); node.buffer = waveOf(f, bytes); node.connect(audio.out); node.start(audio.currentTime + Math.max(0, -at), Math.max(0, at)); playing = { film, from: audio.currentTime - at, node };
