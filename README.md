@@ -2,11 +2,17 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
-One programme, one clock: everyone watching sees the same moment. Watch in a browser, or in a terminal of 80 columns by 24 rows or bigger. It is meant to run on a server; for now it runs on your own computer:
+One programme, one clock: everyone watching sees the same moment. Watch in a browser, or in a terminal of 80 columns by 24 rows or bigger.
+
+```
+curl -N picture-house.retroverse.studio      # in a terminal. Ctrl-C to leave
+```
+
+or in a browser at <https://picture-house.retroverse.studio/>. To run it on your own computer:
 
 ```
 npm start                       # needs Node, nothing to install
-curl -N localhost:8606          # in a terminal. Ctrl-C to leave
+curl -N localhost:8606          # in a terminal
 nc localhost 8607               # the same over a plain connection, for telnet
 open http://localhost:8606      # in a browser
 ```

@@ -1,0 +1,21 @@
+# The site blocks for a server's Caddy. The first lets `curl` in without https, so the line to
+# type stays short; browsers are sent to the secure address.
+http://picture-house.retroverse.studio {
+	@terminal header_regexp User-Agent (?i)^(curl|wget)
+	handle @terminal {
+		reverse_proxy picture-house:8606 {
+			flush_interval -1
+		}
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
+picture-house.retroverse.studio {
+	reverse_proxy picture-house:8606 {
+		flush_interval -1
+	}
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+}
