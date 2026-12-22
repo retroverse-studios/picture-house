@@ -20,4 +20,8 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 
 **The model's mistakes.** In the terminal the train's greys had green specks, because the nearest of the console's colours to a dark grey is a green. Each block now keeps to the hues that were there. The model also asked Wikimedia for too much at once and was told to wait ten minutes.
 
-**Next.** Michael watches it. Then the server, an address, and whether to open telnet.
+**Opening.** The house went live the same day at picture-house.retroverse.studio, on Michael's own server behind Caddy. He first pointed the address at GitHub Pages, like the other tools here. GitHub can only hand out files, and this needs a program running. `curl` is let in without https, so the line to type stays short. Telnet stays closed for now.
+
+**Bandwidth.** He asked if it would be a problem. Nothing is sent when nobody is watching. A terminal takes about 50 KB a second, and a browser about 2 MB a visit. The limits on seats and time stay as they are.
+
+**Next.** More films, and perhaps sound on the browser page.
