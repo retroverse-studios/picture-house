@@ -14,8 +14,13 @@ export async function copyOf(id) {
   return { file: f.name, size: Number(f.size), long, title: one(m.metadata.title), year: Number(one(m.metadata.year ?? m.metadata.date).match(/\d{4}/)?.[0]) || undefined, by: creator && creator.length < 60 ? creator : undefined };
 }
 export const addressOf = (id, file) => `https://archive.org/download/${encodeURIComponent(id)}/${file.split('/').map(encodeURIComponent).join('/')}`;
-export async function download(address, to, most = Infinity) {
-  const r = await fetch(address, AGENT); if (!r.ok) throw new Error(`${new URL(address).host} said ${r.status}`); const size = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length')); if (size > most) { await r.body.cancel(); throw new Error(`it is ${Math.round(size / 1e6)} MB, and the most allowed is ${Math.round(most / 1e6)}`); }
-  let got = 0; const count = new Transform({ transform(b, _, next) { got += b.length; next(got > most ? new Error(`it is more than ${Math.round(most / 1e6)} MB`) : null, b); } });
+// Gives up after a minute with nothing arriving. Slow is fine: the Archive often is
+export async function download(address, to, most = Infinity, quiet = 60000) {
+  const stop = new AbortController(), wait = () => setTimeout(() => stop.abort(new Error('the download stopped arriving')), quiet); let timer = wait();
+  try { return await arrive(); } finally { clearTimeout(timer); }
+  async function arrive() {
+  const r = await fetch(address, { ...AGENT, signal: stop.signal }); if (!r.ok) throw new Error(`${new URL(address).host} said ${r.status}`); const size = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length')); if (size > most) { await r.body.cancel(); throw new Error(`it is ${Math.round(size / 1e6)} MB, and the most allowed is ${Math.round(most / 1e6)}`); }
+  let got = 0; const count = new Transform({ transform(b, _, next) { clearTimeout(timer); timer = wait(); got += b.length; next(got > most ? new Error(`it is more than ${Math.round(most / 1e6)} MB`) : null, b); } });
   try { await pipeline(Readable.fromWeb(r.body), count, fs.createWriteStream(to)); if (size && got !== size) throw new Error('the download was cut short'); } catch (e) { fs.rmSync(to, { force: true }); throw e; } return got;
+  }
 }
