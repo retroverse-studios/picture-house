@@ -1,5 +1,6 @@
 {
   "rate": 12,
+  "lift": true,
   "plain": "two-tone",
   "zone": {
     "name": "Perth",

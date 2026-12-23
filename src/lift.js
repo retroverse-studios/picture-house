@@ -6,6 +6,7 @@
 // A scene is measured as a whole, and evened out over some seconds, or the picture would pump. A lifted
 // night stays darker than day. A film can say "lift": false, for a dark that is meant, as behind the outlaw.
 const lum = (f, i) => f[i] * 0.299 + f[i + 1] * 0.587 + f[i + 2] * 0.114, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const LIFTED = 1;      // add one after any change here, and dropped films are made again with it
 export const SMALL = [48, 34], DARK = 48, NIGHT = 14;      // a middle light under DARK is a dark scene; at NIGHT or less it gets the whole lift
 // How strong for each look: 1 less this is the gamma at its strongest. Dots on black turn to speckle sooner than flat colours do
 export const STRENGTH = { blocks: 0.4, 'two-tone': 0.42, edges: 0.5, 'colour-cells': 0.28, 'fine-cells': 0.28 };

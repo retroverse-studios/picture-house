@@ -4,6 +4,8 @@
 // file away and it leaves. A file "Some Film (1931).json" beside it can say more; see the README.
 // A film longer than ten minutes is shown in parts, one a day. Only today's part and tomorrow's are made, and
 // yesterday's is cleared away, so a long film takes no more room than a short one. After the last it starts again.
+// When the lift for dark scenes changes, the films already here are made again, one at a time, and each
+// goes on playing as it was until its new reels are ready.
 //   node tools/drop.mjs          keeps watching
 //   node tools/drop.mjs once     does what is waiting, then stops
 import fs from 'node:fs';
@@ -11,6 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { TOP, DATA, programme, originalPath, hasOriginal, sourceOf, OLD } from '../src/library.js';
 import { SCREENS } from '../src/reel.js';
+import { LIFTED } from '../src/lift.js';
 import { draft, slug, named } from './draft.mjs';
 
 const LIBRARY = path.join(DATA, 'library.json'), SERIES = path.join(DATA, 'series.json'), NEXT = path.join(DATA, 'library.next.json'), TROUBLE = path.join(DATA, 'problems.txt'), once = process.argv.includes('once'), WAIT = 10000;
@@ -36,16 +39,22 @@ function look() {
   return [...found.values()];
 }
 const reels = (args, LIBRARY = NEXT) => { const r = spawnSync(process.execPath, [path.join(TOP, 'tools/make-reels.mjs'), ...args], { env: { ...process.env, DATA, LIBRARY }, encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status !== 0) throw new Error((r.stderr.match(/Error[^\n]*: .*/) ?? [r.stderr.trim().split('\n').at(-1) || 'the reels could not be made'])[0]); };
+const MADE = start.lift ? LIFTED : undefined, tired = new Set();   // which lift the reels have, and films that could not be made again
 const failed = new Map();                                  // films that would not go, until their file changes
 function change(found) {
   const was = read(LIBRARY) ?? { films: [], sessions: {} }, series = read(SERIES) ?? {}, day = today(), stamp = Date.now().toString(36), films = [], problems = [];
   const write = (list) => fs.writeFileSync(NEXT, JSON.stringify({ stamp, films: list, sessions: Object.fromEntries(shows.map((s) => [s, found.filter((f) => f.shows.includes(s)).map((f) => list.find((g) => g.film === f.id)?.id).filter(Boolean)])) }, null, 1));
   const keepSeries = () => { fs.writeFileSync(SERIES + '.new', JSON.stringify(series, null, 1)); fs.renameSync(SERIES + '.new', SERIES); };
   const partOf = (f, k) => { const { entry, parts } = series[f.id]; return tunes({ ...entry, id: `${f.id}-part-${k + 1}`, title: `${entry.title}, part ${k + 1} of ${parts.length}`, small: [`PART ${k + 1}`, `OF ${parts.length}`], cuts: [parts[k]], part: k + 1, parts: parts.length }); };
-  const make = (f, entry, list) => { const began = Date.now(), whole = { ...entry, film: f.id, stamp, video: f.video, mark: f.mark }; write([...list, whole]); reels([whole.id, 'no-guides']); say(`${whole.title}: ready, in ${Math.round((Date.now() - began) / 1000)} s`); return whole; };
+  const make = (f, entry, list) => { const began = Date.now(), whole = { ...entry, film: f.id, stamp, video: f.video, mark: f.mark, made: MADE }; write([...list, whole]); reels([whole.id, 'no-guides']); say(`${whole.title}: ready, in ${Math.round((Date.now() - began) / 1000)} s`); return whole; };
+  let turns = once ? Infinity : 1;                         // one a round, so that a new film never waits long
+  const again = (f, g, list) => {
+    if (g.made === MADE || g.lift === false || g.lines || !turns || tired.has(`${g.id}.${g.stamp}`)) return g; turns--;
+    try { const { film, stamp: before, video, mark, made, ...entry } = g, fresh = make(f, entry, list), from = originalPath(g); if (fs.existsSync(from)) fs.copyFileSync(from, originalPath(fresh)); return fresh; } catch (e) { tired.add(`${g.id}.${g.stamp}`); say(`${g.title}: stays as it was. ${e.message}`); return g; }
+  };
   for (const id in series) if (!found.some((f) => f.id === id && f.mark === series[id].mark)) delete series[id];
   for (const f of found) {
-    const s = series[f.id], k = s && (day - s.began) % s.parts.length, old = was.films.find((g) => (g.film ?? g.id) === f.id && g.mark === f.mark && (!s || g.part === k + 1)); if (old) { films.push({ film: f.id, ...old }); continue; }
+    const s = series[f.id], k = s && (day - s.began) % s.parts.length, old = was.films.find((g) => (g.film ?? g.id) === f.id && g.mark === f.mark && (!s || g.part === k + 1)); if (old) { films.push(again(f, { film: f.id, ...old }, films)); continue; }
     if (s?.next?.part === k + 1) { films.push(s.next); say(`${s.next.title}: on today`); continue; }
     if (failed.get(f.id)?.mark === f.mark) { problems.push(`${f.video}: ${failed.get(f.id).why}`); continue; }
     try {
@@ -55,12 +64,12 @@ function change(found) {
     } catch (e) { failed.set(f.id, { mark: f.mark, why: e.message }); problems.push(`${f.video}: ${e.message}`); say(`${f.video}: left out. ${e.message}`); }
   }
   if (problems.length) fs.writeFileSync(TROUBLE, problems.join('\n') + '\n'); else fs.rmSync(TROUBLE, { force: true });
-  const key = (l) => JSON.stringify([l.films.map((f) => [f.id, f.mark]), l.sessions]); write(films); const next = read(NEXT);
+  const key = (l) => JSON.stringify([l.films.map((f) => [f.id, f.mark, f.stamp]), l.sessions]); write(films); const next = read(NEXT);
   const changed = !(key({ films: was.films, sessions: Object.fromEntries(shows.map((s) => [s, was.sessions[s] ?? []])) }) === key(next));
   if (!changed) fs.rmSync(NEXT);
   else { reels(['guides']); fs.renameSync(NEXT, LIBRARY); say(`The programme has ${films.length} added film${films.length === 1 ? '' : 's'}`); }
   // Tomorrow's parts, made ahead so that the day can change at once
-  let more = 0; for (const f of found) { const s = series[f.id]; if (!s || !films.some((g) => g.film === f.id)) continue; const k = (day + 1 - s.began) % s.parts.length; if (s.next?.part === k + 1) continue; try { s.next = make(f, partOf(f, k), films); more++; } catch (e) { say(`${f.video}: tomorrow's part would not go. ${e.message}`); } finally { fs.rmSync(NEXT, { force: true }); } }
+  let more = 0; for (const f of found) { const s = series[f.id]; if (!s || !films.some((g) => g.film === f.id)) continue; const k = (day + 1 - s.began) % s.parts.length; if (s.next?.part === k + 1) { const fresh = again(f, s.next, films); fs.rmSync(NEXT, { force: true }); if (fresh !== s.next) { s.next = fresh; more++; } continue; } try { s.next = make(f, partOf(f, k), films); more++; } catch (e) { say(`${f.video}: tomorrow's part would not go. ${e.message}`); } finally { fs.rmSync(NEXT, { force: true }); } }
   if (more || JSON.stringify(series) !== JSON.stringify(read(SERIES) ?? {})) keepSeries(); else if (!changed) return;
   // Reels that nothing uses any more, except the last set: a server may still be playing it
   const guides = start.films.filter((f) => f.guide), keep = new Set([...films, ...was.films, ...Object.values(series).map((s) => s.next).filter(Boolean), ...[was, read(LIBRARY)].flatMap((l) => guides.map((g) => ({ id: g.id, stamp: l?.stamp })))].map((f) => `${f.id}.${f.stamp}`));

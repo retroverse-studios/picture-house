@@ -6,7 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cardOf, partsFor, named, slug } from '../tools/draft.mjs';
 import { parse } from '../tools/fetch-films.mjs';
 import { download } from '../tools/archive.mjs';
@@ -23,8 +23,8 @@ async function start(env = {}) {
   await once(child.stdout, 'data');
 }
 const stop = async () => { const gone = once(child, 'exit'); child.kill(); await gone; };
-const telnet = (ms, say) => new Promise((done) => { const c = net.connect(TEL, '127.0.0.1'), got = []; let ended = false; c.on('data', (d) => got.push(d)); c.on('error', () => {}); c.on('end', () => { ended = true; }); if (say) setTimeout(() => c.write(say), ms / 2); setTimeout(() => { c.destroy(); done({ text: Buffer.concat(got).toString(), ended }); }, ms); });
-const curl = async (path, ms) => { const stopper = new AbortController(), r = await fetch(home + path, { headers: { 'user-agent': 'curl/8' }, signal: stopper.signal }); let n = '', t = setTimeout(() => stopper.abort(), ms); const d = new TextDecoder(); try { for await (const c of r.body) n += d.decode(c, { stream: true }); } catch {} clearTimeout(t); return { status: r.status, text: n }; };
+const telnet = (ms, say) => new Promise((done) => { const c = net.connect(TEL, '127.0.0.1'), got = []; let ended = false; c.on('data', (d) => got.push(d)); c.on('error', () => {}); c.on('end', () => { ended = true; }); if (say) setTimeout(() => c.write(say), ms / 2); setTimeout(() => { c.destroy(); done({ text: Buffer.concat(got).toString(), ended, got }); }, ms); });
+const curl = async (path, ms) => { const stopper = new AbortController(), r = await fetch(home + path, { headers: { 'user-agent': 'curl/8' }, signal: stopper.signal }); let n = '', got = [], t = setTimeout(() => stopper.abort(), ms); const d = new TextDecoder(); try { for await (const c of r.body) { got.push(Buffer.from(c)); n += d.decode(c, { stream: true }); } } catch {} clearTimeout(t); return { status: r.status, text: n, got }; };
 
 // A very small terminal: enough to replay what the server sends and see what is on the screen.
 function replay(text, WIDE = across(SCREENS[PLAIN])) {
@@ -80,7 +80,9 @@ test('the house', async (t) => {
     await t.test('two seats see the same screen, by curl and by telnet', async () => {
       const [a, b] = await Promise.all([curl('/', 1500), telnet(1500)]); assert.equal(a.status, 200);
       for (const s of [a.text, b.text]) { const r = replay(s); assert.ok(r.cells.every(Boolean) && !r.beyond); assert.ok(s.length < 400000); }
-      const x = replay(a.text).cells, y = replay(b.text).cells, same = x.filter((v, i) => v === y[i]).length; assert.ok(same > x.length * 0.7, 'alike: ' + same);
+      // They stop a picture or two apart, and in a fast scene those differ a lot. So: some picture near the end must be the same for both
+      const lately = ({ got }) => [0, 1, 2, 3].map((k) => replay(Buffer.concat(got.slice(0, got.length - k)).toString()).cells), x = lately(a), y = lately(b), same = Math.max(...x.flatMap((p) => y.map((q) => p.filter((v, i) => v === q[i]).length / p.length)));
+      assert.ok(same > 0.99, 'alike: ' + same);
     });
     await t.test('every screen has an address for curl and for a browser, and they keep the same time', async () => {
       const got = await Promise.all(['two-tone', 'edges', 'colour-cells'].map((l) => curl('/' + l, 1500)));
@@ -197,4 +199,16 @@ test('a dropped film joins and leaves while the house is open, and a broken prog
     lib('a2', []); await wait(3600); assert.deepEqual(await ids(), []); assert.ok(replay((await curl('/', 700)).text).cells.every(Boolean));
     const r = await fetch(home + '/original', { redirect: 'manual' }); assert.equal(r.status, 302);
   } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }
+});
+
+test('a dropped film from before the lift is made again once, and keeps its length and its original', async () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), at = (p) => path.join(data, p), lib = () => JSON.parse(fs.readFileSync(at('library.json')));
+  const drop = () => { const r = spawnSync(process.execPath, ['tools/drop.mjs', 'once'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATA: data }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout; };
+  try {
+    fs.mkdirSync(at('matinee')); fs.mkdirSync(at('originals')); for (const f of FILMS) fs.writeFileSync(at(`originals/${f.id}.mp4`), '');      // or it would make them, if the films are here
+    spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x112:rate=12:duration=3', '-vf', 'eq=brightness=-0.4', '-pix_fmt', 'yuv420p', at('matinee/Night (1950).mp4')]);
+    drop(); const first = lib(), [f] = first.films, reel = (g) => at(`reels/blocks/${g.id}.${g.stamp}.reel`); assert.ok(f.made); const { made, ...before } = f; fs.writeFileSync(at('library.json'), JSON.stringify({ ...first, films: [before] })); fs.writeFileSync(at(`originals/${f.id}.${f.stamp}.mp4`), 'the original');
+    assert.match(drop(), /Night: ready/); const [g] = lib().films; assert.equal(g.made, made); assert.notEqual(g.stamp, f.stamp); assert.equal(fs.statSync(reel(g)).size, fs.statSync(reel(f)).size);      // the old reels stay for a server still playing them
+    assert.equal(fs.readFileSync(at(`originals/${g.id}.${g.stamp}.mp4`), 'utf8'), 'the original'); assert.doesNotMatch(drop(), /ready/); assert.equal(lib().films[0].stamp, g.stamp);
+  } finally { fs.rmSync(data, { recursive: true, force: true }); }
 });

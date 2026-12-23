@@ -50,6 +50,8 @@ The day has three shows, in Perth time: The Early Show from 6, The Matinee from 
 
 Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. The server reads reels from the disk a piece at a time. A browser gets the reels of the screen it is on, 20 seconds at a time, and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
 
+No Atari takes part in the conversion, real or emulated. Ordinary JavaScript programs do it, on the processor of whatever computer makes the reels: ours for the starter films, the server for dropped ones. Your browser then draws the dots, and for a terminal the server does. The picture sizes and the limits on colours are ones a 2600 could keep to. Its 6507 processor could not work the pictures out from a film, but it can show ones already made, and that is how the cartridges from Film to Atari work. The test card is the exception: its picture came from running a real cartridge in an emulator.
+
 Every starter film but one has sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
 
 Other programs can read these, from any site:
@@ -72,6 +74,7 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | [`tools/drop.mjs`](tools/drop.mjs), [`tools/draft.mjs`](tools/draft.mjs) | Watch the drop folders, and work out how to show a film nobody has set up |
 | [`tools/find-films.mjs`](tools/find-films.mjs) | Finds films in the Internet Archive and lists them to choose from |
 | [`tools/archive.mjs`](tools/archive.mjs) | Looks things up at the Internet Archive and downloads them |
+| [`src/lift.js`](src/lift.js), [`tools/compare-lift.mjs`](tools/compare-lift.mjs) | The lift for dark scenes, and a page to compare films with and without it |
 | [`tools/make-card.mjs`](tools/make-card.mjs) | Copies the test card from Switchbox |
 | [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
 | [`src/follow.js`](src/follow.js) | Keeps the original film in step with the clock |
@@ -147,7 +150,19 @@ This changes the repo, so it takes a commit and a deploy.
 
 ### Dark scenes
 
-[`src/lift.js`](src/lift.js) can lift the shadows of dark scenes before a film is converted. It is off until `programme.json` says `"lift": true`, and a film with `"lift": false` always stays as dark as it is. To see what it does first:
+Night scenes used to come out as a few dots on black. Before a film is converted, [`src/lift.js`](src/lift.js) now lifts the shadows of its dark scenes. `"lift": true` in [`programme.json`](programme.json) turns this on.
+
+1. **Find the dark.** Each picture is made small, and its middle light is taken: half the picture is darker than that, half is lighter. On a scale of 0 to 255, a scene under 48 counts as dark, and one at 14 or less gets the whole lift. In between it gets a part of it.
+2. **Go by the scene.** The film is split where the picture changes at once, and the light is averaged over about five seconds inside each scene. Without that the picture would pump.
+3. **Lift the shadows.** A gamma curve brightens the dark parts and leaves the brightest as they are. A dark scene whose brightest parts are dim too is also made up to half as bright again. More contrast would not help: a night scene nearly always has a lamp or a face in it, so it already runs from black to white.
+4. **Keep the grain down.** In the shadows a dot is mostly the average of its neighbours, or film grain would be lifted into speckle. A black and white film stays grey.
+5. **Suit the look.** `STRENGTH` sets how much each look gets. Edges gets the most, then Two-tone and Blocks. The two looks made of cells get the least, as they speckle soonest.
+
+Scenes that are not dark are left exactly as they were. It cannot find detail that the film does not have: bright shapes on real black, like the night drive in *Design for Dreaming*, hardly change.
+
+A film with `"lift": false` stays as dark as it is, in `programme.json` or in the `.json` file beside a dropped film. The outlaw in *The Great Train Robbery*, the *Serpentine Dance* and *Fantasmagorie* are set so, and a film shown `instead of` one of them follows it. The horse and Gertie, which are made in ways of their own, are not lifted either.
+
+To change the lift, edit the numbers in `src/lift.js` and add one to `LIFTED`. Dropped films are then made again by themselves, one at a time, and each plays as it was until its new reels are ready. Starter films are made again with `node tools/make-reels.mjs`. To compare first, before the starter films are made again:
 
 ```sh
 REELS=data/lifted LIFT=1 node tools/make-reels.mjs moonwalk llamigos no-guides
