@@ -23,4 +23,8 @@ export function programme() {
 export const originalPath = (f) => path.join(DATA, 'originals', `${f.id}${f.stamp ? '.' + f.stamp : ''}.mp4`), hasOriginal = (f) => !f.guide && !f.strip && f.original !== false;
 // A starter film's own file, if it is here
 export const sourceOf = (f) => { const name = f.id + path.extname(new URL(f.from).pathname).replace('.zip', '.mp4'), here = path.join(TOP, 'films', name), there = path.join(DATA, 'starters', name); return !fs.existsSync(here) && fs.existsSync(there) ? there : here; };
-export const reelPath = (f, look) => path.join(f.stamp ? DATA : TOP, 'reels', look, `${f.id}${f.stamp ? '.' + f.stamp : ''}.${look === 'sound' ? 'snd' : 'reel'}`);
+// REELS: another place for the starter films' reels, to try something out beside the real ones
+const reelIn = (f, folder) => path.join(f.stamp ? DATA : process.env.REELS ? path.resolve(process.env.REELS) : TOP, 'reels', folder, `${f.id}${f.stamp ? '.' + f.stamp : ''}.${folder === 'sound' ? 'snd' : 'reel'}`);
+// Fine cells was called MovieCart until December 2026. Films dropped before then have their reels in a folder of that name
+export const OLD = { 'fine-cells': 'moviecart' };
+export const reelPath = (f, look) => { const here = reelIn(f, look), old = f.stamp && OLD[look] && reelIn(f, OLD[look]); return old && !fs.existsSync(here) && fs.existsSync(old) ? old : here; };

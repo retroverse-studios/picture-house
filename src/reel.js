@@ -13,7 +13,7 @@ export const SCREENS = {
   'two-tone': screen(96, 116, 2, 1, 1, true),
   edges: screen(96, 116, 2, 1, 1, true),
   'colour-cells': screen(96, 116, 2, 0, 4, true),
-  moviecart: screen(80, 96, 1, 0, 10, true),
+  'fine-cells': screen(80, 96, 1, 0, 10, true),
 };
 // Sound: 16 levels, two samples to a byte, the first in the high half. As many a second as an
 // ordinary cartridge can play under a picture.

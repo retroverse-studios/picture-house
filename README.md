@@ -22,21 +22,23 @@ Add `?colour=full` to the `curl` address for exact colours, if your terminal has
 
 ## The screens
 
-| Screen | Address | What it shows |
-| --- | --- | --- |
-| Blocks | `/blocks` | 40 blocks by 192 lines, two colours a line. No flicker |
-| Two-tone | `/` or `/two-tone` | 96 dots by 116 lines, with the film's own light and dark colour on each pair of lines |
-| Edges | `/edges` | The same size, only the outlines |
-| Colour cells | `/colour-cells` | The same size, four colours on each pair of lines, shared among blocks of 8 dots |
-| MovieCart | `/moviecart` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
-| Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
-| Test card | `/test-card` | A still picture for setting up a television, with no sound |
+| Channel | Screen | Address | What it shows |
+| --- | --- | --- | --- |
+| 4 | Two-tone | `/` or `/two-tone` | 96 dots by 116 lines, with the film's own light and dark colour on each pair of lines |
+| 5 | Blocks | `/blocks` | 40 blocks by 192 lines, two colours a line. No flicker |
+| 6 | Edges | `/edges` | The same size as Two-tone, only the outlines |
+| 7 | Colour cells | `/colour-cells` | The same size as Two-tone, four colours on each pair of lines, shared among blocks of 8 dots |
+| 8 | Fine cells | `/fine-cells` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
+| 9 | Test card | `/test-card` | A still picture for setting up a television, with no sound |
+| 10 | Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
+
+The channel numbers are the ones on the television in [Switchbox](https://switchbox.retroverse.studio/), where 2/3 is the games console. If one changes, change the other: `channel` in [`programme.json`](programme.json) here, and `CHANNELS` in Switchbox's `src/tv.js`. Fine cells was called MovieCart until December 2026, and `/moviecart` still works.
 
 Two-tone and Edges suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
 
-An ordinary cartridge can show the first four. The last needs special hardware: [MovieCart](https://github.com/lodefmode/moviecart) by Lodef Mode, a cartridge with a processor and a memory card inside. It came first, does far more, and inspired Colour cells. We make pictures in its layout with a program of our own, and use none of its code.
+An ordinary cartridge can show channels 4 to 7. Fine cells is inspired by [MovieCart](https://github.com/lodefmode/moviecart), by Lodef Mode, a cartridge with a processor and a memory card inside, and would need hardware like it. MovieCart came first, does far more, and inspired Colour cells too. We lay the pictures out as it does, with a program of our own and none of its code.
 
-On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. The five film screens play 12 pictures a second here; a real MovieCart can play more.
+On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. The five film screens play 12 pictures a second here.
 
 The test card is the picture that a real 4K cartridge draws. The cartridge is part of [Switchbox](https://github.com/retroverse-studios/switchbox), and `node tools/make-card.mjs` copies its picture here.
 
@@ -96,7 +98,7 @@ For films that only your own picture house shows, write the same kind of lines i
 
 A film of up to ten minutes plays whole. A longer one is shown in parts, a new one each day from 6 in the morning, Perth time, and then starts again. The parts are of nearly equal length, and each ends where the picture changes most near that point. Only today's part and tomorrow's are kept as reels.
 
-The Original screen needs a video of each film, about 3 MB a minute, kept in `data/originals/`. They are too big for this repo, so the same two programs download the starter films and make them. `node tools/make-reels.mjs original` makes them by hand. `"original": false` in a film's settings keeps it off that screen. Until a film has a video, and for those, the guides and the horse, the Original screen shows MovieCart.
+The Original screen needs a video of each film, about 3 MB a minute, kept in `data/originals/`. They are too big for this repo, so the same two programs download the starter films and make them. `node tools/make-reels.mjs original` makes them by hand. `"original": false` in a film's settings keeps it off that screen. Until a film has a video, and for those, the guides and the horse, the Original screen shows Fine cells.
 
 ## Dropping in a film
 
@@ -142,6 +144,15 @@ This changes the repo, so it takes a commit and a deploy.
 3. `node tools/sheet.mjs out.png two-tone my-film` makes a picture to look over. Then `npm start` and watch it.
 4. `npm test`, and commit the reels with the entry. Say in this file and on the page where the film is from.
 5. On the server: `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build`.
+
+### Dark scenes
+
+[`src/lift.js`](src/lift.js) can lift the shadows of dark scenes before a film is converted. It is off until `programme.json` says `"lift": true`, and a film with `"lift": false` always stays as dark as it is. To see what it does first:
+
+```sh
+REELS=data/lifted LIFT=1 node tools/make-reels.mjs moonwalk llamigos no-guides
+node tools/compare-lift.mjs moonwalk llamigos      # then open data/lifted/index.html
+```
 
 The looks and the piano are borrowed from Film to Atari, and Blocks from Picture Cart, when reels are made. The server uses only what is in this repo.
 

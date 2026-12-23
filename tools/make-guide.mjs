@@ -9,7 +9,7 @@ import { SCREENS, pairAt } from '../src/reel.js';
 import { PALETTE } from '../src/palette.js';
 
 const top = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), read = (p) => JSON.parse(fs.readFileSync(path.join(top, p))), { rate, films, sessions, screens } = read('programme.json'), notes = read('guide-notes.json');
-const shown = [...new Set(sessions.flatMap((s) => s.films))].map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide), LOOKS = ['two-tone', 'moviecart', 'edges'];
+const shown = [...new Set(sessions.flatMap((s) => s.films))].map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide), LOOKS = ['two-tone', 'fine-cells', 'edges'];
 const missing = shown.filter((f) => !notes[f.id]); if (missing.length) throw new Error('no notes for ' + missing.map((f) => f.id).join(', '));
 const h = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const seconds = (f) => (fs.statSync(path.join(top, `reels/blocks/${f.id}.reel`)).size - 4) / SCREENS.blocks.size / rate, long = (s) => s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`;

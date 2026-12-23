@@ -6,7 +6,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 
 - **Plan.** Suggested sending 2600 pictures and not video, one programme run by the clock, and a screen for each look with all of them in step.
 - **Code.** Wrote the server, the browser page, the programs that download films and make the reels, and the tests.
-- **Looks.** Wrote the programs behind Two-tone, Edges, Colour cells and the MovieCart layout, in our project [Film to Atari](https://github.com/retroverse-studios/film-to-atari).
+- **Looks.** Wrote the programs behind Two-tone, Edges, Colour cells and Fine cells, in our project [Film to Atari](https://github.com/retroverse-studios/film-to-atari).
 - **Films.** Searched for them, checked how each copy is marked, chose the cuts, and set how each is coloured. Chose the highlights of *The General* and wrote its story cards. Looked up the films and wrote the programme guide. For a film dropped into a folder, or one on the download list, a program sets the parts and the colours. Chose the first six films on that list from the ones already here, and found a whole copy of *The Great Train Robbery*.
 - **Test card.** Drew it, in assembly language, for our project [Switchbox](https://github.com/retroverse-studios/switchbox).
 - **Sound.** Wrote the programs that play the piano, the hoofbeats and the gunshots, and chose the tunes.

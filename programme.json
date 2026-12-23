@@ -48,31 +48,11 @@
     }
   ],
   "screens": [
-    {
-      "id": "blocks",
-      "name": "Blocks",
-      "about": "40 blocks across and 192 lines down, with two colours on each line. No flicker. An ordinary cartridge can show this."
-    },
-    {
-      "id": "two-tone",
-      "name": "Two-tone",
-      "about": "96 dots across, with the film's own light and dark colour on each pair of lines. An ordinary cartridge can show this."
-    },
-    {
-      "id": "edges",
-      "name": "Edges",
-      "about": "96 dots across, and only the outlines. An ordinary cartridge can show this."
-    },
-    {
-      "id": "colour-cells",
-      "name": "Colour cells",
-      "about": "96 dots across, with four colours on each pair of lines, shared among blocks of 8 dots. The idea is from MovieCart, but an ordinary cartridge can show this."
-    },
-    {
-      "id": "moviecart",
-      "name": "MovieCart",
-      "about": "A colour for every 8 dots of every line. This needs special hardware: MovieCart, by Lodef Mode, a cartridge with a processor and a memory card inside."
-    }
+    {"id": "two-tone", "channel": 4, "name": "Two-tone", "about": "96 dots across, with the film's own light and dark colour on each pair of lines. An ordinary cartridge can show this."},
+    {"id": "blocks", "channel": 5, "name": "Blocks", "about": "40 blocks across and 192 lines down, with two colours on each line. No flicker. An ordinary cartridge can show this."},
+    {"id": "edges", "channel": 6, "name": "Edges", "about": "96 dots across, and only the outlines. An ordinary cartridge can show this."},
+    {"id": "colour-cells", "channel": 7, "name": "Colour cells", "about": "96 dots across, with four colours on each pair of lines, shared among blocks of 8 dots. The idea is from MovieCart, but an ordinary cartridge can show this."},
+    {"id": "fine-cells", "channel": 8, "name": "Fine cells", "about": "80 dots across and 96 lines, with a colour for every 8 dots of every line. Inspired by MovieCart, by Lodef Mode, and laid out the same way, with none of its code. It needs special hardware like his: a cartridge with a processor and a memory card inside."}
   ],
   "films": [
     {
@@ -366,6 +346,7 @@
     },
     {
       "id": "dance",
+      "lift": false,
       "title": "Annabelle Serpentine Dance",
       "year": 1895,
       "by": "William K. L. Dickson, for Edison",
@@ -447,7 +428,7 @@
       },
       "untinted": [
         "colour-cells",
-        "moviecart"
+        "fine-cells"
       ]
     },
     {
@@ -487,6 +468,7 @@
     },
     {
       "id": "robbery",
+      "lift": false,
       "title": "The Great Train Robbery",
       "year": 1903,
       "by": "Edwin S. Porter",
@@ -523,6 +505,7 @@
     },
     {
       "id": "fantasmagorie",
+      "lift": false,
       "title": "Fantasmagorie",
       "year": 1908,
       "by": "Émile Cohl",

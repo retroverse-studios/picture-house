@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { SCREENS, MAGIC, whatsOn } from './reel.js';
-import { programme, reelPath, originalPath, hasOriginal, DATA, LIBRARY } from './library.js';
+import { programme, reelPath, originalPath, hasOriginal, DATA, LIBRARY, OLD } from './library.js';
 import { shrink, shrinkStill, draw, goodbye } from './terminal.js';
 
 const env = (name, or) => Number(process.env[name] ?? or), here = (p) => new URL('../' + p, import.meta.url);
@@ -110,8 +110,10 @@ function printed(list) {
   const clock = (t) => new Date(Date.parse(t) + house.zone * 3600000).toISOString().slice(11, 16); let show = '';
   return `The All-Day Picture House. Times are ${JSON.parse(house.about).zone.name} time.\n` + list.map((x) => `${x.show === show ? '' : `\n${(show = x.show)}\n`}  ${clock(x.starts)}  ${x.title}${x.year ? `, ${x.year}` : ''}\n`).join('');
 }
+// A screen's old name still works in an address
+const named = (path) => { for (const [now, was] of Object.entries(OLD)) { if (path === '/' + was) return '/' + now; if (path.startsWith(`/reels/${was}/`)) return `/reels/${now}/` + path.slice(`/reels/${was}/`.length); } return path; };
 const web = http.createServer((q, a) => {
-  const url = new URL(q.url, 'http://x'), path = url.pathname, look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
+  const url = new URL(q.url, 'http://x'), path = named(url.pathname), look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
   if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'text/plain', 'Only watching here.\n');
   const terminal = /^(curl|wget|httpie|fetch)/i.test(q.headers['user-agent'] ?? '');
   if (path === '/test-card') return terminal ? send(200, 'text/plain; charset=utf-8', card(url.searchParams.get('colour') === 'full' ? 'full' : '256') + '\n') : send(200, 'text/html; charset=utf-8', fs.readFileSync(here('page/index.html')));

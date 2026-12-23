@@ -13,6 +13,7 @@ import { download } from '../tools/archive.mjs';
 import { once } from 'node:events';
 import { shrink, draw, across, ROWS } from '../src/terminal.js';
 import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
+import { lift, measure, SMALL } from '../src/lift.js';
 
 const LOOKS = Object.keys(SCREENS), { films: FILMS, rate: RATE, plain: PLAIN, sessions: SESSIONS } = JSON.parse(fs.readFileSync(new URL('../programme.json', import.meta.url)));
 const WEB = 18606, TEL = 18607, home = `http://127.0.0.1:${WEB}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +59,11 @@ test('drawing only what changed ends with the same screen as drawing it all, on 
       const a = replay(text, wide), b = replay(draw(null, was, 'x', colours), wide); assert.deepEqual(a.cells, b.cells); assert.ok(!a.beyond && b.cells.every(Boolean)); }
   }
 });
+test('a dark scene is lifted and stays darker than day, and a light one is left alone', () => {
+  const [w, h] = SMALL, frame = (v) => Uint8Array.from({ length: w * h * 3 }, (_, i) => (i < w * 9 ? 230 : v + ((Math.floor(i / 3) % 2) * 4))), film = [...Array(24).fill(frame(130)), ...Array(24).fill(frame(16))], { frames, grey, cuts } = measure(film, 12), middle = (f) => [...f].sort((a, b) => a - b)[f.length >> 1];
+  assert.equal(cuts, 1); assert.ok(grey); assert.equal(frames.length, 48); assert.ok(frames.slice(0, 24).every((s) => s.dark === 0) && frames.slice(24).every((s) => s.dark > 0.8));   // the day does not leak into the night
+  assert.equal(lift(film[0], w, h, 3, frames[0], grey, 0.42), film[0]); const up = middle(lift(film[30], w, h, 3, frames[30], grey, 0.42)); assert.ok(up > 25 && up < 90, 'lifted to ' + up);
+});
 test('the clock starts each session at its hour, goes round its films, and runs the last one past midnight', () => {
   const h = { rate: 12, zone: 8, sessions: [{ from: 6, films: [0] }, { from: 12, films: [1, 0] }, { from: 18, films: [2] }], films: [{ pictures: 12 }, { pictures: 24 }, { pictures: 36 }] };
   const at = (t) => { const w = whatsOn(h, Date.parse(`2026-12-23T${t}+08:00`)); return [w.session, w.film, w.picture, w.next, new Date(w.ends).toISOString().slice(8, 13)]; };
@@ -80,7 +86,7 @@ test('the house', async (t) => {
       const got = await Promise.all(['two-tone', 'edges', 'colour-cells'].map((l) => curl('/' + l, 1500)));
       for (const g of got) { assert.equal(g.status, 200); const r = replay(g.text, 80); assert.ok(r.cells.every(Boolean) && !r.beyond); }
       const names = got.map((g) => g.text.match(/\x1b\[2K([^\x1b]+)/g).at(-1)); assert.equal(new Set(names).size, 1);
-      const last = await curl('/moviecart', 500); assert.ok(replay(last.text, 80).cells.every(Boolean));
+      for (const p of ['/fine-cells', '/moviecart']) assert.ok(replay((await curl(p, 500)).text, 80).cells.every(Boolean), p);   // its old name still works
       for (const l of ['', ...LOOKS]) assert.match(await (await fetch(`${home}/${l}`, { headers: { 'user-agent': 'Mozilla/5.0' } })).text(), /<canvas/);
     });
     await t.test('Ctrl-C and q leave by telnet; rubbish does nothing', async () => {

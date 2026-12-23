@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { TOP, DATA, programme, originalPath, hasOriginal, sourceOf } from '../src/library.js';
+import { TOP, DATA, programme, originalPath, hasOriginal, sourceOf, OLD } from '../src/library.js';
 import { SCREENS } from '../src/reel.js';
 import { draft, slug, named } from './draft.mjs';
 
@@ -64,7 +64,7 @@ function change(found) {
   if (more || JSON.stringify(series) !== JSON.stringify(read(SERIES) ?? {})) keepSeries(); else if (!changed) return;
   // Reels that nothing uses any more, except the last set: a server may still be playing it
   const guides = start.films.filter((f) => f.guide), keep = new Set([...films, ...was.films, ...Object.values(series).map((s) => s.next).filter(Boolean), ...[was, read(LIBRARY)].flatMap((l) => guides.map((g) => ({ id: g.id, stamp: l?.stamp })))].map((f) => `${f.id}.${f.stamp}`));
-  for (const l of [...Object.keys(SCREENS), 'sound']) { const d = path.join(DATA, 'reels', l); if (fs.existsSync(d)) for (const n of fs.readdirSync(d)) { const s = n.match(/^([a-z0-9-]+\.[a-z0-9]+)\.(reel|snd)$/)?.[1]; if (s && !keep.has(s)) fs.rmSync(path.join(d, n)); } }
+  for (const l of [...Object.keys(SCREENS), ...Object.values(OLD), 'sound']) { const d = path.join(DATA, 'reels', l); if (fs.existsSync(d)) for (const n of fs.readdirSync(d)) { const s = n.match(/^([a-z0-9-]+\.[a-z0-9]+)\.(reel|snd)$/)?.[1]; if (s && !keep.has(s)) fs.rmSync(path.join(d, n)); } }
   const d = path.join(DATA, 'originals'); if (fs.existsSync(d)) for (const n of fs.readdirSync(d)) { const s = n.match(/^([a-z0-9-]+\.[a-z0-9]+)\.mp4$/)?.[1]; if (s && !keep.has(s)) fs.rmSync(path.join(d, n)); }
 }
 // The original films as video, for any on the programme that have none yet. A starter film's own file is fetched by
