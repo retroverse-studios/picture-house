@@ -11,7 +11,7 @@ import { TOP, DATA, originalPath, hasOriginal, sourceOf } from '../src/library.j
 import { AGENT, addressOf, copyOf, download } from './archive.mjs';
 
 const start = JSON.parse(fs.readFileSync(path.join(TOP, 'programme.json'))), shows = start.sessions.map((s) => s.id), LISTS = process.env.FILMS ? [process.env.FILMS] : [path.join(TOP, 'films.txt'), path.join(DATA, 'films.txt')];
-const KEPT = path.join(DATA, 'fetched.json'), TROUBLE = path.join(DATA, 'problems-list.txt'), MOST = Number(process.env.MOST_MB ?? 2000) * 1e6, how = process.argv[2], DAY = 86400000, HOUR = 3600000;
+const KEPT = path.join(DATA, 'fetched.json'), TROUBLE = path.join(DATA, 'problems-list.txt'), MOST = Number(process.env.MOST_MB ?? 2000) * 1e6, how = process.argv[2], VIDEO = /\.(mp4|m4v|mkv|webm|ogv|avi|mov|mpe?g)$/i, DAY = 86400000, HOUR = 3600000;
 const say = (t) => console.log(`${new Date().toTimeString().slice(0, 8)} ${t}`), clean = (s) => s.replace(/[/\\:*?"<>|\x00-\x1f]+/g, ' ').replace(/^[. ]+/, '').replace(/\s+/g, ' ').trim().slice(0, 90);
 
 // One film a line:   show | address | Title (Year) | by Someone | sound piano | page https://... | instead of duck | cut 60 400
@@ -48,8 +48,9 @@ async function get(f) {
   const starter = start.films.find((g) => g.id === f.notes.instead), notes = { ...f.notes }, id = f.address.match(/^https:\/\/archive\.org\/details\/([^/?#]+)/)?.[1]; let from = f.address;
   if (id) { const c = await copyOf(decodeURIComponent(id)); if (!c) throw new Error('there is no film there that I can use'); from = addressOf(decodeURIComponent(id), c.file); notes.page ??= f.address; if (!starter) { notes.title ??= c.title.replace(/\s+[([]?\s*(1[89]|20)\d\d[)\]]?\s*$/, ''); notes.year ??= c.year; notes.by ??= c.by; } }
   if (starter) { notes.title ??= starter.title; notes.year ??= starter.year; notes.by ??= starter.by; notes.page ??= starter.page; } notes.title ??= decodeURIComponent(path.basename(new URL(from).pathname)).replace(/\.[^.]+$/, '').replace(/_/g, ' '); notes.source = f.address;
-  let ext = path.extname(new URL(from).pathname).toLowerCase(); const zip = ext === '.zip'; if (zip) ext = '.mp4'; if (!/^\.(mp4|m4v|mkv|webm|ogv|avi|mov|mpe?g)$/.test(ext)) throw new Error('that address is a page or some other file, not a film');
-  const name = `${clean(notes.title)}${notes.year ? ` (${notes.year})` : ''}`, to = path.join(DATA, f.shows[0], name + ext), part = path.join(DATA, f.shows[0], `.${name}.part`); if (fs.existsSync(to)) throw new Error(`there is already a film called ${name + ext} in ${f.shows[0]}`);
+  let ext = path.extname(new URL(from).pathname).toLowerCase(); const zip = ext === '.zip'; if (zip) ext = '.mp4'; if (!VIDEO.test(ext)) throw new Error('that address is a page or some other file, not a film');
+  const name = `${clean(notes.title)}${notes.year ? ` (${notes.year})` : ''}`, to = path.join(DATA, f.shows[0], name + ext), part = path.join(DATA, f.shows[0], `.${name}.part`); // A copy you put there yourself, under the same name, is as good as a download
+  const yours = fs.readdirSync(path.join(DATA, f.shows[0])).find((n) => !n.startsWith('.') && VIDEO.test(n) && n.replace(/\.[^.]+$/, '').toLowerCase() === name.toLowerCase()); if (yours) { const e = path.extname(yours), n = yours.slice(0, -e.length), own = path.join(DATA, f.shows[0], n + '.json'); let said = {}; try { said = JSON.parse(fs.readFileSync(own)); } catch { /* it has no notes yet */ } return { name: n, ext: e, notes: { ...notes, ...said }, to: path.join(DATA, f.shows[0], yours) }; }
   const mine = starter?.from === f.address && sourceOf(starter);
   if (mine && fs.existsSync(mine)) { fs.copyFileSync(mine, part); if (mine.startsWith(path.join(DATA, 'starters'))) fs.rmSync(mine); }   // the starter films' own files, if they are here already
   else {
@@ -65,7 +66,7 @@ export async function look() {
   for (const s of shows) fs.mkdirSync(path.join(DATA, s), { recursive: true });
   await three(films, async (f) => { try {
     let k = kept[f.address], line = JSON.stringify(f.notes); const got = k && k.shows.find((s) => fs.existsSync(file(k, s)));
-    if (!got) { const g = await get(f); for (const s of f.shows) fs.writeFileSync(path.join(DATA, s, g.name + '.json'), JSON.stringify(g.notes, null, 2) + '\n'); fs.renameSync(g.part, g.to); k = kept[f.address] = { name: g.name, ext: g.ext, shows: [f.shows[0]], line }; for (const s of f.shows.slice(1)) put(g.to, file(k, s)); k.shows = f.shows; save(); say(`${g.name}: here, ${Math.round(fs.statSync(g.to).size / 1e6)} MB`); return; }
+    if (!got) { const g = await get(f); for (const s of f.shows) fs.writeFileSync(path.join(DATA, s, g.name + '.json'), JSON.stringify(g.notes, null, 2) + '\n'); if (g.part) fs.renameSync(g.part, g.to); else say(`${g.name}: using the copy that is already here`); k = kept[f.address] = { name: g.name, ext: g.ext, shows: [f.shows[0]], line }; for (const s of f.shows.slice(1)) put(g.to, file(k, s)); k.shows = f.shows; save(); if (g.part) say(`${g.name}: here, ${Math.round(fs.statSync(g.to).size / 1e6)} MB`); return; }
     for (const s of f.shows) if (!fs.existsSync(file(k, s))) { fs.copyFileSync(file(k, got, '.json'), file(k, s, '.json')); put(file(k, got), file(k, s)); say(`${k.name}: also in ${s}`); }
     for (const s of k.shows) if (!f.shows.includes(s)) { fs.rmSync(file(k, s), { force: true }); fs.rmSync(file(k, s, '.json'), { force: true }); say(`${k.name}: no longer in ${s}`); } k.shows = f.shows;
     if (k.line !== line) { for (const s of f.shows) { const was = JSON.parse(fs.readFileSync(file(k, s, '.json'))), old = JSON.parse(k.line); for (const w in old) if (!(w in f.notes)) delete was[w]; fs.writeFileSync(file(k, s, '.json'), JSON.stringify({ ...was, ...f.notes }, null, 2) + '\n'); } k.line = line; say(`${k.name}: its line has changed`); } save();
