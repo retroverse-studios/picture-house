@@ -1,6 +1,7 @@
 // The all-day picture house. One clock and one programme, on several screens, each with a look of its own.
 //   curl -N localhost:8606        the film, in a terminal (80 by 24 or bigger)
 //   curl -N localhost:8606/edges  the same moment on another screen
+//   curl localhost:8606/test-card  the test card, once
 //   nc localhost 8607             the same for telnet, or anything that opens a plain connection
 //   http://localhost:8606         a page for a browser
 // Films dropped into the data folder join when the converter has made their reels (see tools/drop.mjs).
@@ -9,8 +10,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import { SCREENS, MAGIC, whatsOn } from './reel.js';
-import { programme, reelPath, LIBRARY } from './library.js';
-import { shrink, draw, goodbye } from './terminal.js';
+import { programme, reelPath, originalPath, hasOriginal, DATA, LIBRARY } from './library.js';
+import { shrink, shrinkStill, draw, goodbye } from './terminal.js';
 
 const env = (name, or) => Number(process.env[name] ?? or), here = (p) => new URL('../' + p, import.meta.url);
 const PORT = env('PORT', 8606), TELNET = env('TELNET_PORT', 8607), MOST = env('MOST', 100), EACH = env('MOST_EACH', 4), MINUTES = env('MINUTES', 60);
@@ -30,10 +31,10 @@ function open() {
     const films = all.map((f) => {
       const reels = {}; let long;
       for (const { id: look } of screens) { const { reel, n } = load(f, look); opened.push(reel); if ((long ??= n) !== n) throw new Error(`${look}/${f.id} is not as long as the others`); reels[look] = reel; }
-      const { id, title, year, by, page, guide, about } = f; return { id, title, year, by, page: /^https?:\/\//.test(page ?? '') ? page : undefined, guide, about, dropped: f.dropped, pictures: long, sound: f.sound?.name, reels, track: f.sound && fs.statSync(reelPath(f, 'sound')) && reelPath(f, 'sound') };
+      const { id, title, year, by, page, guide, about, instead, part, parts, kept } = f; return { id, instead, part, parts, kept, title, year, by, page: /^https?:\/\//.test(page ?? '') ? page : undefined, guide, about, original: hasOriginal(f) && fs.existsSync(originalPath(f)), video: originalPath(f), dropped: f.dropped, pictures: long, sound: f.sound?.name, reels, track: f.sound && fs.statSync(reelPath(f, 'sound')) && reelPath(f, 'sound') };
     });
     const sessions = list.map((s) => ({ ...s, films: s.films.map((id) => { const i = films.findIndex((f) => f.id === id); if (i < 0) throw new Error(`${s.id}: no film called ${id}`); return i; }) })), version = Date.now().toString(36);
-    return { rate, screens, plain, films, sessions, zone: zone.hours, version, opened, about: JSON.stringify({ version, rate, plain, zone, sessions, screens, films: films.map(({ reels, track, ...f }) => f) }) };
+    return { rate, screens, plain, films, sessions, zone: zone.hours, version, opened, about: JSON.stringify({ version, rate, plain, zone, sessions, screens, films: films.map(({ reels, track, video, ...f }) => f) }) };
   } catch (e) { opened.forEach((fd) => fs.closeSync(fd)); throw e; }
 }
 let house = open(); const { rate, screens, plain } = house;
@@ -43,7 +44,7 @@ const caption = (f, picture) => (f.guide ? ` ${f.title}` : f.page && Math.floor(
 const said = () => `${house.films.filter((f) => !f.guide).length} films on ${screens.length} screens. ${house.sessions.map((s) => `${s.name}: ${(s.films.reduce((n, f) => n + house.films[f].pictures, 0) / rate / 60).toFixed(1)} minutes round`).join('. ')}.`;
 
 // The library is looked at every few seconds. If the new one is no good, the old one plays on
-const when = () => fs.statSync(LIBRARY, { throwIfNoEntry: false })?.mtimeMs; let read = when();
+const when = () => [LIBRARY, DATA + '/originals'].map((p) => fs.statSync(p, { throwIfNoEntry: false })?.mtimeMs).join(); let read = when();
 setInterval(() => {
   const now = when(); if (now === read) return; read = now;
   try { const was = house; house = open(); last.clear(); was.opened.forEach((fd) => fs.closeSync(fd)); console.log('New programme. ' + said()); } catch (e) { console.error('The new programme was left out: ' + e.message); }
@@ -75,15 +76,31 @@ function sit(out, who, look = plain, colours = '256') {
 }
 function leave(s, why) { seats.delete(s); s.out.end(goodbye(why)); }
 
-const FILES = { '/player.js': ['page/player.js', 'text/javascript'], '/reel.js': ['src/reel.js', 'text/javascript'], '/palette.js': ['src/palette.js', 'text/javascript'], '/picture-house-guide.pdf': ['page/picture-house-guide.pdf', 'application/pdf'] };
+// The test card is one still picture, so it is sent once and takes no seat
+const CARD = shrinkStill(fs.readFileSync(here('page/test-card.bin')), 160, 192), card = (colours) => draw(null, CARD, ' Test card. Drawn by an Atari 2600.', colours);
+// Video goes out in the pieces a browser asks for
+function video(q, a, file) {
+  const size = fs.statSync(file, { throwIfNoEntry: false })?.size; if (!size) return false; const m = q.headers.range?.match(/^bytes=(\d{0,12})-(\d{0,12})$/), some = m && (m[1] || m[2]); let from = 0, to = size - 1;
+  if (some) { if (m[1]) { from = Number(m[1]); if (m[2]) to = Math.min(to, Number(m[2])); } else from = Math.max(0, size - Number(m[2])); }
+  const head = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
+  if (from > to) { a.writeHead(416, { ...head, 'content-range': `bytes */${size}` }); a.end(); return true; }
+  a.writeHead(some ? 206 : 200, { ...head, 'content-length': to - from + 1, ...(some ? { 'content-range': `bytes ${from}-${to}/${size}` } : {}) }); if (q.method === 'HEAD') { a.end(); return true; }
+  const s = fs.createReadStream(file, { start: from, end: to }); s.on('error', () => a.destroy()); a.on('close', () => s.destroy()); s.pipe(a); return true;
+}
+const FILES = { '/follow.js': ['src/follow.js', 'text/javascript'], '/test-card.bin': ['page/test-card.bin', 'application/octet-stream'], '/player.js': ['page/player.js', 'text/javascript'], '/reel.js': ['src/reel.js', 'text/javascript'], '/palette.js': ['src/palette.js', 'text/javascript'], '/picture-house-guide.pdf': ['page/picture-house-guide.pdf', 'application/pdf'] };
 const part = (f, look, from) => /^\d{1,7}$/.test(from ?? '') && Number(from) < f.pictures && pictures(f, look, Number(from), PART);
 // Dropped films in the programme guide: what the folder knows about them
 const h = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const more = () => { const list = house.films.filter((f) => f.dropped); return list.length ? `<section><h2>Also showing</h2>${list.map((f) => `<p><b>${h(f.title)}</b>${f.year ? `, ${h(f.year)}` : ''}. ${[f.by, f.about].filter(Boolean).map((s) => h(s).replace(/\.?$/, '.')).join(' ')}${f.page ? ` <a href="${h(f.page)}">The original</a>.` : ''}</p>`).join('')}</section>` : ''; };
+const more = () => { const list = house.films.filter((f) => f.dropped && !f.instead); return list.length ? `<section><h2>Also showing</h2>${list.map((f) => `<p><b>${h(f.title)}</b>${f.year ? `, ${h(f.year)}` : ''}. ${[f.by, f.about].filter(Boolean).map((s) => h(s).replace(/\.?$/, '.')).join(' ')}${f.page ? ` <a href="${h(f.page)}">The original</a>.` : ''}</p>`).join('')}</section>` : ''; };
+// The printed guide describes the short starter films. Where a longer one has taken over, the page says so
+const minutes = (f) => { const s = f.pictures / rate; return s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`; };
+const guidePage = () => house.films.filter((f) => f.instead).reduce((page, f) => page.replace(new RegExp(`<article id="${f.instead}">[\\s\\S]*?</article>`), (a) => a.replace(/, for [^<,]*\.<\/p>/, () => `, for ${minutes(f)}.</p>`).replace(/(<b>What we show:<\/b>)[^<]*/, (_, b) => `${b} ${f.parts ? `The whole film in ${f.parts} parts, a new one each day. Today it is part ${f.part}.` : f.kept ? 'A long piece of the film.' : 'The whole film.'} `).replace(/(<b>Sound:<\/b>)[^<]*/, (all, b) => (f.sound ? `${b} ${h(f.sound)}.` : all)).replace(/(<b>The original:<\/b> )<a [^>]*>[^<]*<\/a>/, (all, b) => (f.page ? `${b}<a href="${h(f.page)}">${h(new URL(f.page).host.replace(/^www\./, ''))}</a>` : all))), fs.readFileSync(here('page/guide.html'), 'utf8')).replace('<!-- more -->', () => more());
 const web = http.createServer((q, a) => {
   const url = new URL(q.url, 'http://x'), path = url.pathname, look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
   if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'text/plain', 'Only watching here.\n');
   const terminal = /^(curl|wget|httpie|fetch)/i.test(q.headers['user-agent'] ?? '');
+  if (path === '/test-card') return terminal ? send(200, 'text/plain; charset=utf-8', card(url.searchParams.get('colour') === 'full' ? 'full' : '256') + '\n') : send(200, 'text/html; charset=utf-8', fs.readFileSync(here('page/index.html')));
+  if (path === '/film') return terminal ? send(200, 'text/plain; charset=utf-8', `The original film plays in a browser: http${SITE.startsWith('localhost') ? '' : 's'}://${SITE}/film\n`) : send(200, 'text/html; charset=utf-8', fs.readFileSync(here('page/index.html')));
   if (path === '/watch' || (look && terminal)) {
     if (q.method === 'HEAD') return send(200, 'text/plain; charset=utf-8');
     const who = (PROXY && q.headers['x-forwarded-for']?.split(',').pop().trim()) || q.socket.remoteAddress, no = full(who); if (no) return send(503, 'text/plain', no + '\n');
@@ -92,9 +109,10 @@ const web = http.createServer((q, a) => {
   }
   if (look) return send(200, 'text/html; charset=utf-8', fs.readFileSync(here('page/index.html')));
   if (path === '/original') { const { page } = house.films[whatsOn(house, Date.now()).film]; return send(302, 'text/plain', (page ?? 'Coming up') + '\n', { location: page ?? '/', 'cache-control': 'no-store' }); }
-  if (path === '/guide') return send(200, 'text/html; charset=utf-8', fs.readFileSync(here('page/guide.html'), 'utf8').replace('<!-- more -->', () => more()));
+  if (path === '/guide') return send(200, 'text/html; charset=utf-8', guidePage());
   if (path === '/programme.json') return send(200, 'application/json', house.about, { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
   if (path === '/now') return send(200, 'application/json', JSON.stringify({ time: Date.now(), seats: seats.size, version: house.version }), { 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+  const film = path.match(/^\/originals\/([a-z0-9-]+)\.mp4$/), shown = film && house.films.find((g) => g.id === film[1] && g.original); if (shown && video(q, a, shown.video)) return;
   if (FILES[path]) return send(200, FILES[path][1], fs.readFileSync(here(FILES[path][0])));
   const [, folder, id, end] = path.match(/^\/reels\/([a-z-]+)\/([a-z0-9-]+)\.(reel|snd)$/) ?? [], f = house.films.find((g) => g.id === id), body = folder === 'sound' ? end === 'snd' && f?.track && fs.readFileSync(f.track) : end === 'reel' && f && Object.hasOwn(f.reels, folder) && part(f, folder, url.searchParams.get('from'));
   if (body?.length) return send(200, 'application/octet-stream', body, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });

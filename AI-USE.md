@@ -5,15 +5,16 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 ## What generative AI models did
 
 - **Plan.** Suggested sending 2600 pictures and not video, one programme run by the clock, and a screen for each look with all of them in step.
-- **Code.** Wrote the server, the browser page, the program that makes the reels, and the tests.
+- **Code.** Wrote the server, the browser page, the programs that download films and make the reels, and the tests.
 - **Looks.** Wrote the programs behind Two-tone, Edges, Colour cells and the MovieCart layout, in our project [Film to Atari](https://github.com/retroverse-studios/film-to-atari).
-- **Films.** Searched for them, checked how each copy is marked, chose the cuts, and set how each is coloured. Chose the highlights of *The General* and wrote its story cards. Looked up the films and wrote the programme guide. For a film dropped into a folder, a program sets the cuts and the colours.
+- **Films.** Searched for them, checked how each copy is marked, chose the cuts, and set how each is coloured. Chose the highlights of *The General* and wrote its story cards. Looked up the films and wrote the programme guide. For a film dropped into a folder, or one on the download list, a program sets the parts and the colours. Chose the first six films on that list from the ones already here, and found a whole copy of *The Great Train Robbery*.
+- **Test card.** Drew it, in assembly language, for our project [Switchbox](https://github.com/retroverse-studios/switchbox).
 - **Sound.** Wrote the programs that play the piano, the hoofbeats and the gunshots, and chose the tunes.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
 
-I asked for it: a film playing all day from my own server, for anyone who connects, in the way I remembered *Star Wars* playing over telnet, but as an Atari 2600 would show it. I suggested giving up detail and letting the viewer's brain fill in the rest. I asked for the looks from Film to Atari to be screens here, some with sound. The programme guide, highlights in place of whole films, more cartoons, the morning, afternoon and evening programmes, and the programme guide to download were my ideas. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
+I asked for it: a film playing all day from my own server, for anyone who connects, in the way I remembered *Star Wars* playing over telnet, but as an Atari 2600 would show it. I suggested giving up detail and letting the viewer's brain fill in the rest. I asked for the looks from Film to Atari to be screens here, some with sound. The programme guide, highlights in place of whole films, more cartoons, the morning, afternoon and evening programmes, and the programme guide to download were my ideas. So were the list of films that is checked every day, showing a long film in parts, a test card, and the original film as a screen of its own. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
 ## What AI did not make
 
@@ -23,7 +24,7 @@ The films, which are the work of Eadweard Muybridge, the Lumière brothers, Will
 
 I check the work by watching it. That is the plan for each stage. I do not review the code line by line; the automated checks below do that job.
 
-`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, on every screen, that `curl` and a plain connection show the same thing, that every film and its sound are equally long on every screen, that the screens keep the same time, that each session starts at its hour, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, and that rubbish typed at it does nothing.
+`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, on every screen, that `curl` and a plain connection show the same thing, that every film and its sound are equally long on every screen, that the screens keep the same time, that each session starts at its hour, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, that a long film is split with nothing lost between its parts, that the film list is read and its mistakes are named, that the test card is complete, that an original film is sent in the pieces a browser asks for, and that rubbish typed at it does nothing.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/picture-house/issues) or send a pull request.
 

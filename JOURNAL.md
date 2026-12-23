@@ -67,3 +67,19 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **Finding films.** A script asks the Internet Archive for its most watched films that are marked free. The mark is only the uploader's word: a whole season of Pokémon came up as public domain. So the script makes a list and a person chooses.
 
 **Next, perhaps.** Free-to-air television: a week's guide with set times, made-up advertisements, weather and news.
+
+## 2026-12-23, night: a list of films, and long films in parts
+
+**Asked.** Michael wondered why the films were so short, when only those over ten minutes were meant to be cut. He asked for a list that a program checks every day, so that adding a film means adding a line, and a fresh copy fills itself. What is on GitHub stays as the base. He agreed that a long film should be split into several short ones, and asked for a test pattern as an extra channel.
+
+**Why they were short.** The first films came over from Film to Atari, where a clip has to fit on a cartridge and lasts about 17 seconds. Nobody had gone back to lengthen them.
+
+**Came back.** A list, `films.txt`, with six films to start: *Duck and Cover*, *Fantasmagorie* and *Big Buck Bunny* whole, the cartoon part of *Gertie the Dinosaur*, and *The Great Train Robbery* and *A Trip to the Moon* in two parts each. A longer film takes the place of its short version. The test card is the one drawn for Switchbox.
+
+**Gertie.** The film is nearly 14 minutes, and the first seven are live actors making a bet. The list uses the six minutes that Gertie is in.
+
+**Speed and memory.** The converter read a whole clip into memory, which would have been about a gigabyte for each screen. It now works a picture at a time. Blocks took ten times as long as any other screen, so four workers share it. The reels came out the same, byte for byte, on the films compared.
+
+**The original.** Michael asked for the film itself as another screen. Each film is made into a small video with the same title card and the same length as its reels, and the page keeps it to the clock.
+
+**Next, perhaps.** One day, the 2600 screens in ordinary TV apps. It is in `TODO.md`.

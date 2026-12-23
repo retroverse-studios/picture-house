@@ -1,0 +1,23 @@
+# Films to download and add to the programme, one to a line:
+#
+#   show | address | Title (Year) | by Someone | sound own | cut 60 400
+#
+# show      early-show, matinee or late-show. For two shows, put a comma between them.
+# address   a film's page at the Internet Archive (https://archive.org/details/...), or a film file anywhere.
+#
+# The rest can be left out. A page at the Archive knows its own title, year and maker.
+#   sound        own, piano or none
+#   page         where people can see the original, if the address is not the place
+#   cut 60 400   use only this stretch of the film, in seconds
+#   instead of   show this in place of a starter film, set up the same way
+#
+# A film longer than ten minutes is shown in parts, one a day. Take a line out and the film leaves.
+# Where the picture house runs, data/films.txt is read as well as this list.
+# Check that a film is free to show before you add it. What the Archive says is only what the uploader said.
+
+matinee    | https://archive.org/download/DuckandC1951/DuckandC1951.mp4 | instead of duck
+matinee    | https://upload.wikimedia.org/wikipedia/commons/2/20/Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv | instead of fantasmagorie
+matinee    | https://archive.org/details/TheGreatTrainRobbery1903_201307 | instead of robbery
+early-show | https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip | instead of bunny
+early-show | https://upload.wikimedia.org/wikipedia/commons/3/3b/Gertie_the_Dinosaur.ogv | instead of gertie | cut 434 800
+late-show  | https://archive.org/download/Levoyagedanslalune/Le_voyage_dans_la_lune_A_trip_to_the_moon__Georges_Mlis_1902_512kb.mp4 | instead of moon

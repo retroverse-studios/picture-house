@@ -1,1 +1,1 @@
-{ "name": "picture-house", "private": true, "type": "module", "license": "MIT", "scripts": { "test": "node --test test/", "start": "node src/server.mjs" } }
+{ "name": "picture-house", "private": true, "type": "module", "license": "MIT", "scripts": { "test": "node --test test/", "start": "node src/server.mjs", "films": "node tools/fetch-films.mjs once && node tools/drop.mjs once" } }

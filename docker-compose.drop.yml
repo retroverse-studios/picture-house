@@ -1,4 +1,5 @@
-# Adds the drop folders: films put in DATA (./data unless you set it) join the programme.
+# Adds the drop folders: films put in DATA (./data unless you set it) join the programme. `list` downloads the
+# films in films.txt and DATA/films.txt into them, looking once a day and when a list changes.
 #   docker compose -f docker-compose.yml -f docker-compose.drop.yml up -d --build
 # On a server behind Caddy, name all three files, with docker-compose.vps.yml in the middle.
 services:
@@ -14,4 +15,15 @@ services:
     network_mode: none
     mem_limit: 4g
     cpus: 3
+    volumes: ["${DATA:-./data}:/house/data"]
+  list:
+    build: { context: ., dockerfile: Dockerfile.drop }
+    container_name: picture-house-list
+    command: ["node", "tools/fetch-films.mjs"]
+    user: "${WHO:-1000:1000}"
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1
     volumes: ["${DATA:-./data}:/house/data"]

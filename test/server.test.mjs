@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { cardOf, cutsFor, named, slug } from '../tools/draft.mjs';
+import { cardOf, partsFor, named, slug } from '../tools/draft.mjs';
+import { parse } from '../tools/fetch-films.mjs';
 import { once } from 'node:events';
 import { shrink, draw, across, ROWS } from '../src/terminal.js';
 import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
@@ -114,19 +115,48 @@ test('a dropped film gets a title, a card and a length from its file', () => {
   assert.deepEqual(named('late-show/The_Lost  World (1925).mp4'), { title: 'The Lost World', year: 1925 }); assert.deepEqual(named('Oddity.mkv'), { title: 'Oddity' });
   assert.equal(slug('Méliès & Co: 20,000 Leagues'), 'melies-and-co-20-000-leagues'); assert.equal(slug('???'), 'film');
   assert.deepEqual(['Gertie', 'The Lost World', 'The Phantom of the Opera', '日本', 'Supercalifragilistic'].map(cardOf), [['GERTIE'], ['THE LOST', 'WORLD'], ['PHANTOM OF', 'THE OPERA'], ['FILM'], ['SUPERCALIF']]);
-  assert.deepEqual(cutsFor(400), [[0, 400]]); const c = cutsFor(6000); assert.equal(c.length, 8); assert.ok(c.every(([a, n], i) => a > 0 && a + n < 6000 && (!i || a >= c[i - 1][0] + n)));
-  assert.ok(cutsFor(721).every(([a, n], i, all) => !i || a >= all[i - 1][0] + n));
+});
+test('a film over ten minutes becomes parts of five to ten, with nothing lost between them', () => {
+  assert.deepEqual(partsFor(0, 600), [[0, 600]]); assert.deepEqual(partsFor(434, 800), [[434, 366]]);
+  for (const long of [601, 690, 831, 1201, 4723, 7800]) for (const change of [undefined, (a) => a, (a, n) => a + n]) {   // no change of scene found, or as early or as late as it can be
+    const p = partsFor(5, 5 + long, change); assert.equal(p[0][0], 5); assert.ok(Math.abs(p.reduce((n, [, l]) => n + l, 0) - long) < 0.5); p.forEach(([a, l], i) => { assert.ok(l <= 600.2 && l > 240, `${long}: a part of ${l}`); if (i) assert.ok(Math.abs(p[i - 1][0] + p[i - 1][1] - a) < 0.2); });
+  }
+});
+test('the list of films is read, and says what is wrong with a line', () => {
+  const { films, wrong } = parse(fs.readFileSync(new URL('../films.txt', import.meta.url), 'utf8')); assert.deepEqual(wrong, []); assert.ok(films.length >= 6); assert.ok(films.filter((f) => f.notes.instead).every((f) => FILMS.some((g) => g.id === f.notes.instead)));
+  assert.deepEqual(parse('The Matinee, late-show | https://a.b/c.mp4 | A Film (1931) | by Someone | cut 10 90 | sound piano').films, [{ shows: ['matinee', 'late-show'], address: 'https://a.b/c.mp4', notes: { title: 'A Film', year: 1931, by: 'Someone', keep: [10, 90], sound: 'piano' } }]);
+  const bad = parse('evening | https://a.b/c.mp4\nmatinee | http://a.b/c.mp4\nmatinee\nmatinee | https://a.b/c.mp4 | instead of nothing\nmatinee | https://a.b/d.mp4 | cut 9 3\n# matinee | x\n\nmatinee | https://a.b/e.mp4\nmatinee | https://a.b/e.mp4'); assert.equal(bad.films.length, 1); assert.equal(bad.wrong.length, 6); assert.match(bad.wrong[0], /line 1: no show called "evening"/);
+});
+test('the test card is one still picture, for a browser and a terminal', async () => {
+  await start({ DATA: path.join(os.tmpdir(), 'no-such-house') });
+  try {
+    const px = await (await fetch(home + '/test-card.bin')).arrayBuffer(); assert.equal(px.byteLength, 160 * 192); const r = await fetch(home + '/test-card', { headers: { 'user-agent': 'curl/8' } }), { cells, beyond } = replay(await r.text(), 80); assert.ok(cells.every(Boolean) && !beyond); assert.ok(new Set(cells).size >= 14);
+    assert.match(await (await fetch(home + '/test-card')).text(), /<canvas/); assert.equal((await (await fetch(home + '/now')).json()).seats, 0);
+  } finally { await stop(); }
+});
+test('an original film is offered once its video is there, and sent in the pieces a browser asks for', async () => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), file = Buffer.from(Array.from({ length: 5000 }, (_, i) => i % 251)), known = async () => (await (await fetch(home + '/programme.json')).json()).films.filter((f) => f.original).map((f) => f.id), piece = async (range) => { const r = await fetch(home + '/originals/train.mp4', { headers: { range } }); return [r.status, r.headers.get('content-range'), Buffer.from(await r.arrayBuffer())]; };
+  await start({ DATA: data });
+  try {
+    assert.deepEqual(await known(), []); assert.equal((await fetch(home + '/originals/train.mp4')).status, 404);
+    fs.mkdirSync(path.join(data, 'originals')); for (const n of ['train', 'horse', 'guide-matinee', 'willie']) fs.writeFileSync(path.join(data, 'originals', n + '.mp4'), file); await wait(3600); assert.deepEqual(await known(), ['train']);
+    const all = await fetch(home + '/originals/train.mp4'); assert.equal(all.status, 200); assert.equal(all.headers.get('access-control-allow-origin'), '*'); assert.ok(Buffer.from(await all.arrayBuffer()).equals(file));
+    for (const [range, from, to] of [['bytes=0-', 0, 4999], ['bytes=10-19', 10, 19], ['bytes=4990-9999', 4990, 4999], ['bytes=-5', 4995, 4999]]) { const [status, said, got] = await piece(range); assert.equal(status, 206); assert.equal(said, `bytes ${from}-${to}/5000`); assert.ok(got.equals(file.subarray(from, to + 1))); }
+    assert.equal((await piece('bytes=5000-'))[0], 416); assert.equal((await fetch(home + '/originals/..%2f..%2fprogramme.mp4')).status, 404); assert.match(await (await fetch(home + '/film')).text(), /<canvas/); assert.ok(!JSON.stringify(await (await fetch(home + '/programme.json')).json()).includes(data));
+  } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }
 });
 test('a dropped film joins and leaves while the house is open, and a broken programme changes nothing', async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), at = (p) => path.join(data, p), base = new URL('../reels/', import.meta.url), ids = async () => (await (await fetch(home + '/programme.json')).json()).films.filter((f) => f.dropped).map((f) => f.id);
   const lib = (stamp, films) => { for (const l of [...LOOKS, 'sound']) { fs.mkdirSync(at('reels/' + l), { recursive: true }); const e = l === 'sound' ? 'snd' : 'reel'; for (const s of SESSIONS) fs.copyFileSync(new URL(`${l}/${s.films[0]}.${e}`, base), at(`reels/${l}/${s.films[0]}.${stamp}.${e}`)); for (const f of films) fs.copyFileSync(new URL(`${l}/robbery.${e}`, base), at(`reels/${l}/${f}.${stamp}.${e}`)); }
-    fs.writeFileSync(at('next'), JSON.stringify({ stamp, films: films.map((id) => ({ id, stamp, title: '<b>Robbers 2</b>', page: 'javascript:alert(1)', sound: { name: 'x' } })), sessions: { matinee: films } })); fs.renameSync(at('next'), at('library.json')); };
+    fs.writeFileSync(at('next'), JSON.stringify({ stamp, films: films.map((id) => ({ id, stamp, title: '<b>Robbers 2</b>', ...(id === 'long-robbery' ? { instead: 'robbery', part: 2, parts: 3 } : {}), page: 'javascript:alert(1)', sound: { name: 'x' } })), sessions: { matinee: films } })); fs.renameSync(at('next'), at('library.json')); };
   await start({ DATA: data });
   try {
     assert.deepEqual(await ids(), []); lib('a1', ['robbers-2']); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
     assert.equal((await (await fetch(home + '/reels/edges/robbers-2.reel?from=0')).arrayBuffer()).byteLength > 1508 * 100, true); assert.equal((await fetch(home + '/reels/sound/robbers-2.snd')).status, 200);
     const page = await (await fetch(home + '/guide')).text(); assert.ok(page.includes('&lt;b&gt;Robbers 2') && !page.includes('javascript:'));
     fs.writeFileSync(at('library.json'), '{ "stamp": '); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
+    lib('a3', ['long-robbery']); await wait(3600); const p = await (await fetch(home + '/programme.json')).json(), names = p.films.map((f) => f.id); assert.ok(!names.includes('robbery') && names.includes('long-robbery')); assert.equal(p.sessions.find((s) => s.id === 'matinee').films.filter((i) => names[i] === 'long-robbery').length, 1);
+    const longer = await (await fetch(home + '/guide')).text(); assert.ok(longer.includes('The whole film in 3 parts, a new one each day. Today it is part 2.') && !longer.includes('Also showing'));
     lib('a2', []); await wait(3600); assert.deepEqual(await ids(), []); assert.ok(replay((await curl('/', 700)).text).cells.every(Boolean));
     const r = await fetch(home + '/original', { redirect: 'manual' }); assert.equal(r.status, 302);
   } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }

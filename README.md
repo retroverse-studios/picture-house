@@ -29,12 +29,16 @@ Add `?colour=full` to the `curl` address for exact colours, if your terminal has
 | Edges | `/edges` | The same size, only the outlines |
 | Colour cells | `/colour-cells` | The same size, four colours on each pair of lines, shared among blocks of 8 dots |
 | MovieCart | `/moviecart` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
+| Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
+| Test card | `/test-card` | A still picture for setting up a television, with no sound |
 
 Two-tone and Edges suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
 
 An ordinary cartridge can show the first four. The last needs special hardware: [MovieCart](https://github.com/lodefmode/moviecart) by Lodef Mode, a cartridge with a processor and a memory card inside. It came first, does far more, and inspired Colour cells. We make pictures in its layout with a program of our own, and use none of its code.
 
-On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. All screens play 12 pictures a second here; a real MovieCart can play more.
+On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. The five film screens play 12 pictures a second here; a real MovieCart can play more.
+
+The test card is the picture that a real 4K cartridge draws. The cartridge is part of [Switchbox](https://github.com/retroverse-studios/switchbox), and `node tools/make-card.mjs` copies its picture here.
 
 The looks, the piano and most of the new films come from [Film to Atari](https://github.com/retroverse-studios/film-to-atari), which makes real cartridges. It also says [whose methods the looks use](https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md).
 
@@ -52,18 +56,41 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | --- | --- |
 | [`programme.json`](programme.json) | The sessions, and the films, with where each came from and how it is coloured |
 | [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart), [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
+| [`films.txt`](films.txt), [`tools/fetch-films.mjs`](tools/fetch-films.mjs) | The list of films to download, and the program that follows it |
 | [`tools/drop.mjs`](tools/drop.mjs), [`tools/draft.mjs`](tools/draft.mjs) | Watch the drop folders, and work out how to show a film nobody has set up |
 | [`tools/find-films.mjs`](tools/find-films.mjs) | Finds films in the Internet Archive and lists them to choose from |
+| [`tools/archive.mjs`](tools/archive.mjs) | Looks things up at the Internet Archive and downloads them |
+| [`tools/make-card.mjs`](tools/make-card.mjs) | Copies the test card from Switchbox |
 | [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
+| [`src/follow.js`](src/follow.js) | Keeps the original film in step with the clock |
 | [`src/server.mjs`](src/server.mjs), [`src/terminal.js`](src/terminal.js) | The server, and the drawing for a terminal |
 | [`page/`](page/) | The browser page |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
+| [`TODO.md`](TODO.md) | What may come next |
 
 `npm test` starts the real server and watches it from fifty seats.
 
+## The list of films
+
+The reels in this repo are a starter set, so a fresh copy has something to show at once. [`films.txt`](films.txt) lists more films to download, one to a line:
+
+```
+matinee | https://archive.org/details/TheGreatTrainRobbery1903_201307 | instead of robbery
+```
+
+`npm run films` downloads what is new on the list and converts it. That takes ffmpeg, ImageMagick and the projects named above beside this folder. With Docker, the command under "Dropping in a film" starts everything, and a program looks at the list once a day and within a minute of a change. New films join the programme and its guide as they become ready.
+
+For films that only your own picture house shows, write the same kind of lines in `data/films.txt`. Take a line out and the film leaves the programme. Its file goes to `data/removed/` and is not deleted. If a line has a mistake, or a download fails, `data/problems-list.txt` says why, nothing is taken away, and it is tried again the next day.
+
+`instead of robbery` puts the film in place of that starter film, with the same colours and music. The top of [`films.txt`](films.txt) explains the other things a line can say.
+
+A film of up to ten minutes plays whole. A longer one is shown in parts, a new one each day from 6 in the morning, Perth time, and then starts again. The parts are of nearly equal length, and each ends where the picture changes most near that point. Only today's part and tomorrow's are kept as reels.
+
+The Original screen needs a video of each film, about 3 MB a minute, kept in `data/originals/`. They are too big for this repo, so the same two programs download the starter films and make them. `node tools/make-reels.mjs original` makes them by hand. `"original": false` in a film's settings keeps it off that screen, as for three cartoons that may still be in copyright in Australia. Until a film has a video, and for those, the guides and the horse, the Original screen shows MovieCart.
+
 ## Dropping in a film
 
-The films in this repo are a starter set. To show more, drop them into a folder where the picture house runs. No commit is needed, and nothing goes to GitHub.
+You can also put a film file straight into a folder where the picture house runs. No commit is needed, and nothing goes to GitHub.
 
 | Folder | Show |
 | --- | --- |
@@ -71,7 +98,7 @@ The films in this repo are a starter set. To show more, drop them into a folder 
 | `data/matinee/` | The Matinee |
 | `data/late-show/` | The Late Show |
 
-Name the file `Some Film (1931).mp4`. The title card, crop, colours and sound are worked out from it, and it joins the programme when its reels are ready. Put the same file in two folders to have it in two shows. Take it away and it leaves. A film longer than 12 minutes is shown as eight pieces of 45 seconds. One that cannot be used is left out, and `data/problems.txt` says why.
+Name the file `Some Film (1931).mp4`. The title card, crop, colours and sound are worked out from it, and it joins the programme when its reels are ready. Put the same file in two folders to have it in two shows. Take it away and it leaves. A film longer than ten minutes is shown in parts, one a day. One that cannot be used is left out, and `data/problems.txt` says why.
 
 `node tools/drop.mjs` watches the folders. With Docker, `docker compose -f docker-compose.yml -f docker-compose.drop.yml up --build` runs it beside the picture house, with nothing else to install. It must be able to write in `data/`: if `id -u` does not say 1000, put your own numbers in `.env`, as `WHO=1001:1001`.
 
@@ -80,11 +107,11 @@ To say more about a film, put `Some Film (1931).json` beside it. All of it is op
 ```json
 {
   "by": "Who made it", "about": "A line for the programme guide.", "page": "https://where.the/original/is",
-  "cuts": [[60, 90], [400, 120]], "card": ["SOME", "FILM"], "sound": "own"
+  "keep": [60, 400], "card": ["SOME", "FILM"], "sound": "own"
 }
 ```
 
-`page` gives the film its "Watch the original film" button. `sound` is `"own"`, `"piano"` or `"none"`. A film from before 1929 gets the piano unless you say otherwise, as music on a silent film was added later and may belong to someone. Everything under "Adding a starter film" works here too, `scenes` included.
+`keep` is the stretch of the film to use, in seconds. For pieces from several places, use `"cuts": [[60, 90], [400, 120]]` in its place: where each piece starts, and how long it lasts. `page` gives the film its "Watch the original film" button. `sound` is `"own"`, `"piano"` or `"none"`. A film from before 1929 gets the piano unless you say otherwise, as music on a silent film was added later and may belong to someone. Everything under "Adding a starter film" works here too, `scenes` included.
 
 `node tools/find-films.mjs list` finds the most watched films in the [Internet Archive](https://archive.org/details/movies) that are marked as free to use, and `get 3 late-show` downloads number 3 into a show, with its notes. The mark is only what the uploader says, and some are wrong. Check before you show one.
 

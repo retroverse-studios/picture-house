@@ -21,12 +21,15 @@ const shares = (from, to) => Array.from({ length: to }, (_, i) => { const a = (i
 // Down, whole lines only: a line belongs to one row
 const lines = (from) => Array.from({ length: ROWS }, (_, r) => { const a = Math.floor((r * from) / ROWS), b = Math.floor(((r + 1) * from) / ROWS); return Array.from({ length: b - a }, (_, i) => a + i); });
 const PLAN = new Map(Object.values(SCREENS).map((s) => [s, { cols: shares(s.wide, across(s)), rows: lines(s.lines) }]));
-export function shrink(s, reel, at) {
-  const { cols, rows } = PLAN.get(s), W = cols.length, out = new Uint8Array(W * ROWS);
+export const shrink = (s, reel, at) => smaller(PLAN.get(s), (x, y) => pairAt(s, reel, at, x, y));
+// A still picture, a byte for each position: the test card
+export const shrinkStill = (px, wide, high) => smaller({ cols: shares(wide, 80), rows: lines(high) }, (x, y) => px[y * wide + x] * 129);
+function smaller({ cols, rows }, at) {
+  const W = cols.length, out = new Uint8Array(W * ROWS);
   for (let r = 0; r < ROWS; r++) for (let x = 0; x < W; x++) {
     let R = 0, G = 0, B = 0, n = 0, hues = 0;
     for (const y of rows[r]) for (const [p, part] of cols[x]) {
-      const pair = pairAt(s, reel, at, p, y), i = pair >> 7, j = pair & 127, c = LINEAR[i], d = LINEAR[j], h = part / 2;
+      const pair = at(p, y), i = pair >> 7, j = pair & 127, c = LINEAR[i], d = LINEAR[j], h = part / 2;
       R += (c[0] + d[0]) * h; G += (c[1] + d[1]) * h; B += (c[2] + d[2]) * h; n += part; if (i) hues |= 1 << (i >> 3); if (j) hues |= 1 << (j >> 3);
     }
     out[r * W + x] = nearest(R / n, G / n, B / n, hues);

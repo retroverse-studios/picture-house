@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const LONGEST = 12 * 60, PIECES = 8, PIECE = 45;     // a film longer than this is shown as eight pieces of 45 seconds
+export const LONGEST = 10 * 60;                             // a film longer than this is shown in parts, one a day
 const run = (what, args) => { const r = spawnSync(what, args, { maxBuffer: 1 << 28 }); if (r.error) throw r.error; return r; };
 
 export const slug = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'film';
@@ -18,9 +18,14 @@ export function cardOf(title) {
   let lines = fit(words); if (lines.length > 2 && /^(THE|A|AN)$/.test(words[0])) lines = fit(words.slice(1));
   return lines.slice(0, 2).filter(Boolean).length ? lines.slice(0, 2) : ['FILM'];
 }
-export function cutsFor(long) {
-  if (long <= LONGEST) return [[0, long]];
-  const from = long * 0.04, step = (long * 0.9 - PIECE) / (PIECES - 1); return Array.from({ length: PIECES }, (_, i) => [Math.round(from + i * step), PIECE]);
+// Parts of 5 to 10 minutes, [from, how long]. Each ends where the scene changes most, near where an even share would
+export function partsFor(from, to, change = () => null) {
+  const long = to - from, many = Math.ceil(long / LONGEST); if (many < 2) return [[from, +long.toFixed(1)]]; const even = long / many, reach = Math.min(40, (LONGEST - even) / 2, even / 6), ends = [from];
+  for (let i = 1; i < many; i++) { const want = from + i * even; ends.push(+((reach > 2 && change(want - reach, reach * 2)) || want).toFixed(1)); } ends.push(to); return ends.slice(1).map((e, i) => [ends[i], +(e - ends[i]).toFixed(1)]);
+}
+// The biggest change between two pictures in a stretch of film: a new scene, or a card
+export function changeIn(file) {
+  return (from, long) => { const out = run('ffmpeg', ['-v', 'error', '-ss', from.toFixed(2), '-t', long.toFixed(2), '-i', file, '-an', '-vf', "fps=12,scale=64:-2,select='gte(scene,0)',metadata=print:file=-", '-f', 'null', '-']).stdout.toString(); let t = 0, best = null; for (const l of out.split('\n')) { const a = l.match(/pts_time:([\d.]+)/), b = l.match(/scene_score=([\d.]+)/); if (a) t = Number(a[1]); if (b && t > 0.5 && (!best || Number(b[1]) > best.score)) best = { t, score: Number(b[1]) }; } return best && best.score > 0.08 ? from + best.t : null; };
 }
 export function draft(file, { extra = {}, medley }) {
   const info = JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file]).stdout.toString() || '{}'), v = info.streams?.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic), a = info.streams?.find((s) => s.codec_type === 'audio');
@@ -40,11 +45,14 @@ export function draft(file, { extra = {}, medley }) {
   if (!dots) throw new Error('no pictures could be read'); const strong = sum / dots, one = sum ? Math.hypot(cx, cy) / sum : 1, colour = strong > 9 && one < 0.93, dark = light / dots < 75;
   const who = { ...named(file), ...extra }, looks = ['Sunset', 'Orange', 'Violet', 'Blue', 'Green', 'Red'], pick = [...who.title].reduce((s, c) => s + c.codePointAt(0), 0);
   const filter = (colour ? '' : 'hue=s=0,') + (dark ? 'eq=gamma=1.3,' : '');
-  const f = { card: cardOf(who.title), look: colour ? looks[pick % looks.length] : 'Silver', hue: colour ? 'all' : 0, ink: colour ? 'Orange on black' : 'White on black', ...(colour ? { colour: 1.4 } : {}), contrast: colour ? 0.1 : 0.35, crop, ...(filter ? { filter } : {}), cuts: cutsFor(long), ...who };
+  const f = { card: cardOf(who.title), look: colour ? looks[pick % looks.length] : 'Silver', hue: colour ? 'all' : 0, ink: colour ? 'Orange on black' : 'White on black', ...(colour ? { colour: 1.4 } : {}), contrast: colour ? 0.1 : 0.35, crop, ...(filter ? { filter } : {}), ...who };
+  // `keep` is the stretch of the film to use. Cuts or scenes from the .json file are left as they are
+  const [from, to] = extra.keep ? [extra.keep[0], Math.min(extra.keep[1], long)] : [0, long]; if (!(to - from > 1)) throw new Error('nothing is left after the cut'); delete f.keep; if (extra.keep) f.kept = true;
+  const parts = f.scenes || extra.cuts ? null : partsFor(from, to, changeIn(file)); if (parts) f.cuts = [parts[0]];
   if (f.scenes) delete f.cuts;
   const bad = (f.scenes?.map((s) => s.cut) ?? f.cuts).find((c) => !Array.isArray(c) || !(c[0] >= 0) || !(c[1] > 0) || c[0] + c[1] > long + 0.5); if (bad) throw new Error(`the cut ${JSON.stringify(bad)} is not in the film, which is ${long} seconds long`);
   // A silent film's music was added later and may belong to someone, so it gets our piano unless its file says "own"
   const how = typeof extra.sound === 'string' ? extra.sound : extra.sound ? 'set' : a && !(who.year < 1929) ? 'own' : 'piano';
   if (how === 'own') { if (!a) throw new Error('its .json asks for its own sound, and it has none'); f.sound = { name: "The film's own sound", music: true }; } else if (how === 'piano') f.sound = { name: 'A medley of old tunes on the piano', medley }; else if (how === 'none') delete f.sound; else if (how !== 'set') throw new Error('sound can be "own", "piano" or "none"');
-  return { entry: f, seen: { long, colour, strong: +strong.toFixed(1), one: +one.toFixed(2), light: Math.round(light / dots) } };
+  return { entry: f, parts: parts?.length > 1 ? parts : null, seen: { long, colour, strong: +strong.toFixed(1), one: +one.toFixed(2), light: Math.round(light / dots) } };
 }
