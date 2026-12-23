@@ -127,6 +127,18 @@ test('the list of films is read, and says what is wrong with a line', () => {
   assert.deepEqual(parse('The Matinee, late-show | https://a.b/c.mp4 | A Film (1931) | by Someone | cut 10 90 | sound piano').films, [{ shows: ['matinee', 'late-show'], address: 'https://a.b/c.mp4', notes: { title: 'A Film', year: 1931, by: 'Someone', keep: [10, 90], sound: 'piano' } }]);
   const bad = parse('evening | https://a.b/c.mp4\nmatinee | http://a.b/c.mp4\nmatinee\nmatinee | https://a.b/c.mp4 | instead of nothing\nmatinee | https://a.b/d.mp4 | cut 9 3\n# matinee | x\n\nmatinee | https://a.b/e.mp4\nmatinee | https://a.b/e.mp4'); assert.equal(bad.films.length, 1); assert.equal(bad.wrong.length, 6); assert.match(bad.wrong[0], /line 1: no show called "evening"/);
 });
+test('the schedule has no gaps, agrees with the clock, and every film has a story', async () => {
+  await start({ DATA: path.join(os.tmpdir(), 'no-such-house') });
+  try {
+    const list = await (await fetch(home + '/schedule.json')).json(), p = await (await fetch(home + '/programme.json')).json(), told = await (await fetch(home + '/stories.json')).json(), t = Date.parse;
+    assert.ok(t(list[0].starts) <= Date.now() && t(list[0].ends) >= Date.now() - 1000); assert.ok(t(list.at(-1).ends) - Date.now() >= 86390000);
+    list.forEach((x, i) => { assert.ok(t(x.ends) >= t(x.starts)); if (i) assert.ok(Math.abs(t(x.starts) - t(list[i - 1].ends)) <= 1000, `a gap before ${x.title}`); });
+    for (const i of [0, 40, 90, list.length - 1]) { const x = list[i], mid = (t(x.starts) + t(x.ends)) / 2; assert.equal(p.films[whatsOn({ ...p, zone: p.zone.hours }, mid).film].id, x.id); }
+    assert.deepEqual([...new Set(list.map((x) => x.show))].sort(), SESSIONS.map((s) => s.name).sort());
+    for (const f of p.films) if (!f.guide) assert.ok(told[f.id].story && told[f.id].back && told[f.id].here, f.id);
+    const text = await (await fetch(home + '/schedule?hours=1')).text(); assert.match(text, /Perth time/); assert.match(text, /^  \d\d:\d\d  \S/m); assert.ok((await (await fetch(home + '/schedule.json?hours=9999')).json()).length < 6000);
+  } finally { await stop(); }
+});
 test('the test card is one still picture, for a browser and a terminal', async () => {
   await start({ DATA: path.join(os.tmpdir(), 'no-such-house') });
   try {
@@ -156,7 +168,7 @@ test('a dropped film joins and leaves while the house is open, and a broken prog
     const page = await (await fetch(home + '/guide')).text(); assert.ok(page.includes('&lt;b&gt;Robbers 2') && !page.includes('javascript:'));
     fs.writeFileSync(at('library.json'), '{ "stamp": '); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
     lib('a3', ['long-robbery']); await wait(3600); const p = await (await fetch(home + '/programme.json')).json(), names = p.films.map((f) => f.id); assert.ok(!names.includes('robbery') && names.includes('long-robbery')); assert.equal(p.sessions.find((s) => s.id === 'matinee').films.filter((i) => names[i] === 'long-robbery').length, 1);
-    const longer = await (await fetch(home + '/guide')).text(); assert.ok(longer.includes('The whole film in 3 parts, a new one each day. Today it is part 2.') && !longer.includes('Also showing'));
+    const told = await (await fetch(home + '/stories.json')).json(); assert.equal(told['long-robbery'].here, 'The whole film in 3 parts, a new one each day. Today it is part 2.'); assert.ok(told['long-robbery'].back); const longer = await (await fetch(home + '/guide')).text(); assert.ok(longer.includes('The whole film in 3 parts, a new one each day. Today it is part 2.') && !longer.includes('Also showing'));
     lib('a2', []); await wait(3600); assert.deepEqual(await ids(), []); assert.ok(replay((await curl('/', 700)).text).cells.every(Boolean));
     const r = await fetch(home + '/original', { redirect: 'manual' }); assert.equal(r.status, 302);
   } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }

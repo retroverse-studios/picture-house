@@ -83,3 +83,5 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **The original.** Michael asked for the film itself as another screen. Each film is made into a small video with the same title card and the same length as its reels, and the page keeps it to the clock.
 
 **Next, perhaps.** One day, the 2600 screens in ordinary TV apps. It is in `TODO.md`.
+
+**The schedule and the stories.** Switchbox kept its own copy of the film stories, matched by id, so a longer version of a film would have lost its story there. Michael's rule: the picture house keeps these, and Switchbox reads them. The picture house now gives out its schedule and its stories to any program that asks.

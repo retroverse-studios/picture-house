@@ -1,6 +1,6 @@
 FROM node:22-alpine
 WORKDIR /house
-COPY --chmod=755 package.json programme.json ./
+COPY --chmod=755 package.json programme.json guide-notes.json ./
 COPY --chmod=755 src src
 COPY --chmod=755 page page
 COPY --chmod=755 reels reels

@@ -4,6 +4,7 @@
 //   curl localhost:8606/test-card  the test card, once
 //   nc localhost 8607             the same for telnet, or anything that opens a plain connection
 //   http://localhost:8606         a page for a browser
+//   /programme.json, /now, /stories.json, /schedule.json   for other programs; see the README
 // Films dropped into the data folder join when the converter has made their reels (see tools/drop.mjs).
 // It never reads what a visitor sends, beyond the first line of a web request.
 import fs from 'node:fs';
@@ -94,7 +95,21 @@ const h = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const more = () => { const list = house.films.filter((f) => f.dropped && !f.instead); return list.length ? `<section><h2>Also showing</h2>${list.map((f) => `<p><b>${h(f.title)}</b>${f.year ? `, ${h(f.year)}` : ''}. ${[f.by, f.about].filter(Boolean).map((s) => h(s).replace(/\.?$/, '.')).join(' ')}${f.page ? ` <a href="${h(f.page)}">The original</a>.` : ''}</p>`).join('')}</section>` : ''; };
 // The printed guide describes the short starter films. Where a longer one has taken over, the page says so
 const minutes = (f) => { const s = f.pictures / rate; return s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`; };
-const guidePage = () => house.films.filter((f) => f.instead).reduce((page, f) => page.replace(new RegExp(`<article id="${f.instead}">[\\s\\S]*?</article>`), (a) => a.replace(/, for [^<,]*\.<\/p>/, () => `, for ${minutes(f)}.</p>`).replace(/(<b>What we show:<\/b>)[^<]*/, (_, b) => `${b} ${f.parts ? `The whole film in ${f.parts} parts, a new one each day. Today it is part ${f.part}.` : f.kept ? 'A long piece of the film.' : 'The whole film.'} `).replace(/(<b>Sound:<\/b>)[^<]*/, (all, b) => (f.sound ? `${b} ${h(f.sound)}.` : all)).replace(/(<b>The original:<\/b> )<a [^>]*>[^<]*<\/a>/, (all, b) => (f.page ? `${b}<a href="${h(f.page)}">${h(new URL(f.page).host.replace(/^www\./, ''))}</a>` : all))), fs.readFileSync(here('page/guide.html'), 'utf8')).replace('<!-- more -->', () => more());
+const shows = (f) => (f.parts ? `The whole film in ${f.parts} parts, a new one each day. Today it is part ${f.part}.` : f.kept ? 'A long piece of the film.' : 'The whole film.');
+const guidePage = () => house.films.filter((f) => f.instead).reduce((page, f) => page.replace(new RegExp(`<article id="${f.instead}">[\\s\\S]*?</article>`), (a) => a.replace(/, for [^<,]*\.<\/p>/, () => `, for ${minutes(f)}.</p>`).replace(/(<b>What we show:<\/b>)[^<]*/, (_, b) => `${b} ${shows(f)} `).replace(/(<b>Sound:<\/b>)[^<]*/, (all, b) => (f.sound ? `${b} ${h(f.sound)}.` : all)).replace(/(<b>The original:<\/b> )<a [^>]*>[^<]*<\/a>/, (all, b) => (f.page ? `${b}<a href="${h(f.page)}">${h(new URL(f.page).host.replace(/^www\./, ''))}</a>` : all))), fs.readFileSync(here('page/guide.html'), 'utf8')).replace('<!-- more -->', () => more());
+// The story of each film, by its id. A longer version has the story of the short one it took over from
+const NOTES = JSON.parse(fs.readFileSync(here('guide-notes.json')));
+const stories = () => Object.fromEntries(house.films.filter((f) => !f.guide).map((f) => { const n = NOTES[f.instead ?? f.id]; return [f.id, n ? { story: n.story, back: n.back, here: f.instead ? shows(f) : n.here, more: n.more } : { story: f.about }]; }));
+// What is on and when, from the film playing now
+function schedule(hours) {
+  const list = [], until = Date.now() + hours * 3600000; let ms = Date.now();
+  while (ms < until) { const o = whatsOn(house, ms), f = house.films[o.film], starts = ms - (o.picture / rate) * 1000, ends = Math.min(o.ends, starts + (f.pictures / rate) * 1000), at = (t) => new Date(Math.round(t / 1000) * 1000).toISOString().replace('.000', ''); list.push({ starts: at(starts), ends: at(ends), show: house.sessions[o.session].name, id: f.id, title: f.title, year: f.year, by: f.by, page: f.page, guide: f.guide || undefined }); ms = ends + 100; }
+  return list;
+}
+function printed(list) {
+  const clock = (t) => new Date(Date.parse(t) + house.zone * 3600000).toISOString().slice(11, 16); let show = '';
+  return `The All-Day Picture House. Times are ${JSON.parse(house.about).zone.name} time.\n` + list.map((x) => `${x.show === show ? '' : `\n${(show = x.show)}\n`}  ${clock(x.starts)}  ${x.title}${x.year ? `, ${x.year}` : ''}\n`).join('');
+}
 const web = http.createServer((q, a) => {
   const url = new URL(q.url, 'http://x'), path = url.pathname, look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
   if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'text/plain', 'Only watching here.\n');
@@ -111,6 +126,8 @@ const web = http.createServer((q, a) => {
   if (path === '/original') { const { page } = house.films[whatsOn(house, Date.now()).film]; return send(302, 'text/plain', (page ?? 'Coming up') + '\n', { location: page ?? '/', 'cache-control': 'no-store' }); }
   if (path === '/guide') return send(200, 'text/html; charset=utf-8', guidePage());
   if (path === '/programme.json') return send(200, 'application/json', house.about, { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
+  if (path === '/stories.json') return send(200, 'application/json', JSON.stringify(stories()), { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
+  if (path === '/schedule' || path === '/schedule.json') { const list = schedule(Math.min(48, Math.max(1, Number(url.searchParams.get('hours')) || 24))), open = { 'cache-control': 'no-store', 'access-control-allow-origin': '*' }; return path === '/schedule' ? send(200, 'text/plain; charset=utf-8', printed(list), open) : send(200, 'application/json', JSON.stringify(list), open); }
   if (path === '/now') return send(200, 'application/json', JSON.stringify({ time: Date.now(), seats: seats.size, version: house.version }), { 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
   const film = path.match(/^\/originals\/([a-z0-9-]+)\.mp4$/), shown = film && house.films.find((g) => g.id === film[1] && g.original); if (shown && video(q, a, shown.video)) return;
   if (FILES[path]) return send(200, FILES[path][1], fs.readFileSync(here(FILES[path][0])));

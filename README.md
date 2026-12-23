@@ -50,6 +50,16 @@ Each film is converted once, in advance, into a *reel* for each screen, twelve p
 
 Every starter film but one has sound, in the browser only: 16 levels, 7,850 times a second, which is what an ordinary cartridge can play under a picture.
 
+Other programs can read these, from any site:
+
+| Address | What it gives |
+| --- | --- |
+| `/schedule` | What is on and when for the next day, as text, in Perth time. `?hours=6` for less, up to 48 |
+| `/schedule.json` | The same as data, with each start and end in UTC |
+| `/stories.json` | The story of each film, its background and links, by the film's id |
+| `/programme.json` | The shows, and their films in order, with lengths |
+| `/now` | The house's clock, and a code that changes when the programme does |
+
 There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for one address) and `MINUTES` (60 a visit).
 
 | Path | What it is |
