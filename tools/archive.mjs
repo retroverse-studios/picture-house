@@ -14,13 +14,28 @@ export async function copyOf(id) {
   return { file: f.name, size: Number(f.size), long, title: one(m.metadata.title), year: Number(one(m.metadata.year ?? m.metadata.date).match(/\d{4}/)?.[0]) || undefined, by: creator && creator.length < 60 ? creator : undefined };
 }
 export const addressOf = (id, file) => `https://archive.org/download/${encodeURIComponent(id)}/${file.split('/').map(encodeURIComponent).join('/')}`;
-// Gives up after a minute with nothing arriving. Slow is fine: the Archive often is
-export async function download(address, to, most = Infinity, quiet = 60000) {
-  const stop = new AbortController(), wait = () => setTimeout(() => stop.abort(new Error('the download stopped arriving')), quiet); let timer = wait();
-  try { return await arrive(); } finally { clearTimeout(timer); }
-  async function arrive() {
-  const r = await fetch(address, { ...AGENT, signal: stop.signal }); if (!r.ok) throw new Error(`${new URL(address).host} said ${r.status}`); const size = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length')); if (size > most) { await r.body.cancel(); throw new Error(`it is ${Math.round(size / 1e6)} MB, and the most allowed is ${Math.round(most / 1e6)}`); }
-  let got = 0; const count = new Transform({ transform(b, _, next) { clearTimeout(timer); timer = wait(); got += b.length; next(got > most ? new Error(`it is more than ${Math.round(most / 1e6)} MB`) : null, b); } });
-  try { await pipeline(Readable.fromWeb(r.body), count, fs.createWriteStream(to)); if (size && got !== size) throw new Error('the download was cut short'); } catch (e) { fs.rmSync(to, { force: true }); throw e; } return got;
+// Downloads into `to`. Slow is fine: the Archive often is. If it stops for a minute or is cut off, it carries on from
+// where it was, and only gives up after three tries that bring nothing. What has arrived is kept for the next time,
+// with a note beside it of the address and the whole size, so that a file that has changed is started again.
+export async function download(address, to, most = Infinity, { quiet = 60000, pause = 10000 } = {}) {
+  const note = to + '.json', have = () => fs.statSync(to, { throwIfNoEntry: false })?.size ?? 0, clear = () => { fs.rmSync(to, { force: true }); fs.rmSync(note, { force: true }); }, mb = (n) => Math.round(n / 1e6);
+  let known = null; try { known = JSON.parse(fs.readFileSync(note)); } catch { /* nothing to carry on from */ } if (known?.address !== address) { clear(); known = null; }
+  for (let idle = 0; ;) {
+    const before = have();
+    try { await piece(before); fs.rmSync(note, { force: true }); return have(); } catch (e) {
+      if (e.final) { clear(); throw e; } idle = have() > before ? 0 : idle + 1; if (idle > 2 || (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429)) throw e; await new Promise((r) => setTimeout(r, pause * (idle + 1)));
+    }
+  }
+  async function piece(from) {
+    const stop = new AbortController(), wait = () => setTimeout(() => stop.abort(new Error('the download stopped arriving')), quiet); let timer = wait();
+    try {
+      const r = await fetch(address, { headers: { ...AGENT.headers, 'Accept-Encoding': 'identity', ...(from ? { Range: `bytes=${from}-` } : {}) }, signal: stop.signal }), too = (n) => { if (n > most) throw Object.assign(new Error(`it is ${mb(n)} MB, and the most allowed is ${mb(most)}`), { final: true }); };
+      if (r.status === 416) { await r.body?.cancel(); clear(); throw new Error('the file has changed'); } if (!r.ok) { await r.body?.cancel(); throw Object.assign(new Error(`${new URL(address).host} said ${r.status}`), { status: r.status }); }
+      const on = r.status === 206, [, start, all] = r.headers.get('content-range')?.match(/^bytes (\d+)-\d+\/(\d+)$/) ?? [], total = on ? Number(all) : Number(r.headers.get('content-length')) || 0;
+      if (on && (Number(start) !== from || !total || (known?.total && known.total !== total))) { await r.body.cancel(); clear(); known = null; throw new Error('the file has changed'); }
+      if (total > most) await r.body.cancel(); too(total); known = { address, total }; fs.writeFileSync(note, JSON.stringify(known)); let got = on ? from : 0;
+      await pipeline(Readable.fromWeb(r.body), new Transform({ transform(b, _, next) { clearTimeout(timer); timer = wait(); got += b.length; try { too(got); next(null, b); } catch (e) { next(e); } } }), fs.createWriteStream(to, { flags: on ? 'a' : 'w' }));
+      if (total && got !== total) throw new Error('the download was cut short');
+    } catch (e) { throw stop.signal.aborted ? stop.signal.reason : e; } finally { clearTimeout(timer); }
   }
 }

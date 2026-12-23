@@ -2,12 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { cardOf, partsFor, named, slug } from '../tools/draft.mjs';
 import { parse } from '../tools/fetch-films.mjs';
+import { download } from '../tools/archive.mjs';
 import { once } from 'node:events';
 import { shrink, draw, across, ROWS } from '../src/terminal.js';
 import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
@@ -138,6 +140,23 @@ test('the schedule has no gaps, agrees with the clock, and every film has a stor
     for (const f of p.films) if (!f.guide) assert.ok(told[f.id].story && told[f.id].back && told[f.id].here, f.id);
     const text = await (await fetch(home + '/schedule?hours=1')).text(); assert.match(text, /Perth time/); assert.match(text, /^  \d\d:\d\d  \S/m); assert.ok((await (await fetch(home + '/schedule.json?hours=9999')).json()).length < 6000);
   } finally { await stop(); }
+});
+test('a download that is cut off, stalls or is started again later carries on, and arrives whole', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), to = path.join(dir, 'film.part'), film = Buffer.from(Array.from({ length: 300000 }, (_, i) => (i * 7 + (i >> 8)) % 256)), other = Buffer.alloc(200000, 5); let way = 'cut', asked = [], ranges = true;
+  const site = http.createServer((q, a) => {
+    asked.push(q.headers.range ?? 'all'); if (way === 'no') { a.writeHead(403); return a.end(); } const body = way === 'other' ? other : film, m = ranges && q.headers.range?.match(/^bytes=(\d+)-$/), from = m ? Number(m[1]) : 0; if (from >= body.length) { a.writeHead(416); return a.end(); }
+    a.writeHead(m ? 206 : 200, { connection: 'close', 'content-length': body.length - from, ...(m ? { 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` } : {}) });
+    if (way === 'whole' || way === 'other' || !ranges) a.end(body.subarray(from)); else a.write(body.subarray(from, from + 90000), () => { if (way === 'cut') setTimeout(() => a.destroy(), 30); });
+  }).listen(0); await once(site, 'listening'); const at = `http://127.0.0.1:${site.address().port}/film`, get = (most) => download(at, to, most, { quiet: 250, pause: 10 }), same = (b = film) => assert.ok(fs.readFileSync(to).equals(b)), fresh = () => { asked = []; fs.rmSync(to, { force: true }); };
+  try {
+    await get(); same(); assert.deepEqual(asked, ['all', 'bytes=90000-', 'bytes=180000-', 'bytes=270000-']); assert.ok(!fs.existsSync(to + '.json'));
+    fresh(); way = 'stall'; await get(); same(); assert.deepEqual(asked, ['all', 'bytes=90000-', 'bytes=180000-', 'bytes=270000-']);
+    fresh(); fs.writeFileSync(to, film.subarray(0, 100000)); fs.writeFileSync(to + '.json', JSON.stringify({ address: at, total: 300000 })); way = 'whole'; await get(); same(); assert.deepEqual(asked, ['bytes=100000-']);
+    fresh(); fs.writeFileSync(to, film.subarray(0, 100000)); fs.writeFileSync(to + '.json', JSON.stringify({ address: at, total: 300000 })); way = 'other'; await get(); same(other);
+    fresh(); fs.writeFileSync(to, film.subarray(0, 100000)); fs.writeFileSync(to + '.json', JSON.stringify({ address: at, total: 300000 })); way = 'whole'; ranges = false; await get(); same(); ranges = true;
+    fresh(); fs.writeFileSync(to, film.subarray(0, 100000)); fs.writeFileSync(to + '.json', JSON.stringify({ address: at, total: 300000 })); way = 'no'; await assert.rejects(get(), /said 403/); assert.equal(asked.length, 1); assert.equal(fs.statSync(to).size, 100000);
+    fresh(); way = 'whole'; await assert.rejects(get(1000), /most allowed/); assert.ok(!fs.existsSync(to));
+  } finally { site.closeAllConnections(); site.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('the test card is one still picture, for a browser and a terminal', async () => {
   await start({ DATA: path.join(os.tmpdir(), 'no-such-house') });

@@ -90,7 +90,7 @@ matinee | https://archive.org/details/TheGreatTrainRobbery1903_201307 | instead 
 
 `npm run films` downloads what is new on the list and converts it. That takes ffmpeg, ImageMagick and the projects named above beside this folder. With Docker, the command under "Dropping in a film" starts everything, and a program looks at the list once a day and within a minute of a change. New films join the programme and its guide as they become ready.
 
-For films that only your own picture house shows, write the same kind of lines in `data/films.txt`. Take a line out and the film leaves the programme. Its file goes to `data/removed/` and is not deleted. If a line has a mistake, or a download fails, `data/problems-list.txt` says why, nothing is taken away, and it is tried again within the hour.
+For films that only your own picture house shows, write the same kind of lines in `data/films.txt`. Take a line out and the film leaves the programme. Its file goes to `data/removed/` and is not deleted. If a line has a mistake, or a download fails, `data/problems-list.txt` says why, nothing is taken away, and it is tried again within the hour. A download that is cut off carries on from where it stopped, even after a restart. If a site refuses, put the file in a show's folder yourself, as below.
 
 `instead of robbery` puts the film in place of that starter film, with the same colours and music. The top of [`films.txt`](films.txt) explains the other things a line can say.
 
