@@ -151,7 +151,7 @@ test('an original film is offered once its video is there, and sent in the piece
   await start({ DATA: data });
   try {
     assert.deepEqual(await known(), []); assert.equal((await fetch(home + '/originals/train.mp4')).status, 404);
-    fs.mkdirSync(path.join(data, 'originals')); for (const n of ['train', 'horse', 'guide-matinee', 'willie']) fs.writeFileSync(path.join(data, 'originals', n + '.mp4'), file); await wait(3600); assert.deepEqual(await known(), ['train']);
+    fs.mkdirSync(path.join(data, 'originals')); for (const n of ['train', 'horse', 'guide-matinee']) fs.writeFileSync(path.join(data, 'originals', n + '.mp4'), file); await wait(3600); assert.deepEqual(await known(), ['train']);
     const all = await fetch(home + '/originals/train.mp4'); assert.equal(all.status, 200); assert.equal(all.headers.get('access-control-allow-origin'), '*'); assert.ok(Buffer.from(await all.arrayBuffer()).equals(file));
     for (const [range, from, to] of [['bytes=0-', 0, 4999], ['bytes=10-19', 10, 19], ['bytes=4990-9999', 4990, 4999], ['bytes=-5', 4995, 4999]]) { const [status, said, got] = await piece(range); assert.equal(status, 206); assert.equal(said, `bytes ${from}-${to}/5000`); assert.ok(got.equals(file.subarray(from, to + 1))); }
     assert.equal((await piece('bytes=5000-'))[0], 416); assert.equal((await fetch(home + '/originals/..%2f..%2fprogramme.mp4')).status, 404); assert.match(await (await fetch(home + '/film')).text(), /<canvas/); assert.ok(!JSON.stringify(await (await fetch(home + '/programme.json')).json()).includes(data));

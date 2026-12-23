@@ -85,3 +85,5 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **Next, perhaps.** One day, the 2600 screens in ordinary TV apps. It is in `TODO.md`.
 
 **The schedule and the stories.** Switchbox kept its own copy of the film stories, matched by id, so a longer version of a film would have lost its story there. Michael's rule: the picture house keeps these, and Switchbox reads them. The picture house now gives out its schedule and its stories to any program that asks.
+
+**The old cartoons.** *Steamboat Willie*, *The Skeleton Dance* and *Fiddlesticks* were kept off the Original screen at first, as their copyright in Australia was in doubt. Michael decided that they are fine to show here, so they are on it.

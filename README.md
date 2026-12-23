@@ -96,7 +96,7 @@ For films that only your own picture house shows, write the same kind of lines i
 
 A film of up to ten minutes plays whole. A longer one is shown in parts, a new one each day from 6 in the morning, Perth time, and then starts again. The parts are of nearly equal length, and each ends where the picture changes most near that point. Only today's part and tomorrow's are kept as reels.
 
-The Original screen needs a video of each film, about 3 MB a minute, kept in `data/originals/`. They are too big for this repo, so the same two programs download the starter films and make them. `node tools/make-reels.mjs original` makes them by hand. `"original": false` in a film's settings keeps it off that screen, as for three cartoons that may still be in copyright in Australia. Until a film has a video, and for those, the guides and the horse, the Original screen shows MovieCart.
+The Original screen needs a video of each film, about 3 MB a minute, kept in `data/originals/`. They are too big for this repo, so the same two programs download the starter films and make them. `node tools/make-reels.mjs original` makes them by hand. `"original": false` in a film's settings keeps it off that screen. Until a film has a video, and for those, the guides and the horse, the Original screen shows MovieCart.
 
 ## Dropping in a film
 

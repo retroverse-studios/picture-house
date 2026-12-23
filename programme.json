@@ -392,7 +392,7 @@
       }
     },
     {
-      "id": "skeleton", "original": false,
+      "id": "skeleton",
       "title": "The Skeleton Dance",
       "year": 1929,
       "by": "Walt Disney and Ub Iwerks",
@@ -589,7 +589,7 @@
       "lines": true
     },
     {
-      "id": "willie", "original": false,
+      "id": "willie",
       "title": "Steamboat Willie",
       "year": 1928,
       "by": "Walt Disney and Ub Iwerks",
@@ -644,7 +644,7 @@
       }
     },
     {
-      "id": "fiddlesticks", "original": false,
+      "id": "fiddlesticks",
       "title": "Fiddlesticks",
       "year": 1930,
       "by": "Ub Iwerks",
