@@ -17,6 +17,10 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 
 I asked for it: a film playing all day from my own server, for anyone who connects, in the way I remembered *Star Wars* playing over telnet, but as an Atari 2600 would show it. I suggested giving up detail and letting the viewer's brain fill in the rest. I asked for the looks from Film to Atari to be screens here, some with sound. The programme guide, highlights in place of whole films, more cartoons, the morning, afternoon and evening programmes, and the programme guide to download were my ideas. So were the list of films that is checked every day, showing a long film in parts, a test card, and the original film as a screen of its own. I noticed that dark scenes were hard to see on nearly every screen, watched films with and without the lift side by side, and chose to turn it on. I compared the looks side by side and chose the four that are shown here. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
+## The song
+
+*The Same Moment*, the song on this project's page, is one to listen to. Generative AI models wrote its words, from the project's README, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps our songs.
+
 ## What AI did not make
 
 The films, which are the work of Eadweard Muybridge, the Lumière brothers, William K. L. Dickson, Annabelle Whitford, who dances, Georges Méliès, Edwin S. Porter, Émile Cohl, Winsor McCay, Buster Keaton, Clyde Bruckman, Walt Disney, Ub Iwerks, Archer Productions, NASA and the Blender Foundation. The sound of the films that were made with sound, with music by Carl Stalling and Jan Morgenstern among others. The old songs the piano plays. MovieCart, by Lodef Mode, whose layout two screens follow; none of its code is here. The [methods the looks use](https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md), which other people published. The programs it uses: Node, ffmpeg and ImageMagick.

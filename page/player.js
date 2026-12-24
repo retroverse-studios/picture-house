@@ -101,3 +101,7 @@ button.onclick = async () => {
   if (!audio) { audio = new AudioContext(); const soft = audio.createBiquadFilter(); soft.frequency.value = 5000; audio.out = audio.createGain(); audio.out.gain.value = 0.4; audio.out.connect(soft).connect(audio.destination); setInterval(listen, 200); }
   await audio.resume(); listen();
 };
+
+// The house's own song and a film's sound take turns
+const song = document.querySelector('#song audio');
+song.addEventListener('play', () => { if (on()) button.click(); }); button.addEventListener('click', () => { if (on()) song.pause(); });

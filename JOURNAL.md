@@ -103,3 +103,7 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **Names, not numbers.** Michael found the channel numbers on this page confusing, though they make sense on Switchbox's dial. The page now has only the names of the screens.
 
 **Two colour films in grey.** *Caminandes: Llama Drama* and *The Peacock Spider Dance* are nearly all one colour, and the converter took that for a faded old print and made them grey. That rule is now only for films from before 1940, or with no year. A newer film keeps its own colours.
+
+## 2026-12-24: a song
+
+*The Same Moment*, silent-film ragtime, is on the page, with a **Listen to the song** button near the top. Generative AI models wrote the words from this project's own documents and made the music and singing, and Michael picked it by ear from three takes. It belongs to [Third Voice](https://third-voice.retroverse.studio/). It plays from Third Voice's site, and it takes turns with the films' sound.

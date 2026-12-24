@@ -28,7 +28,9 @@
   <nav id="screens" aria-label="Screens"></nav>
   <canvas id="tv" width="40" height="192" role="img" aria-label="A film, playing"></canvas>
   <p id="title">Finding your seat&hellip;</p><p id="next"></p>
-  <p class="do"><button id="sound" type="button" aria-pressed="false">Turn the sound on</button> <a id="original" class="button" hidden target="_blank" rel="noopener">Watch the original film</a></p>
+  <p class="do"><button id="sound" type="button" aria-pressed="false">Turn the sound on</button> <a id="original" class="button" hidden target="_blank" rel="noopener">Watch the original film</a>
+  <!-- third-voice:cta --><a class="button" href="#song">Listen to the song</a><!-- /third-voice:cta -->
+</p>
   <p>The films play round the clock. The pictures keep to the colours and dots a real Atari 2600 can draw. The part we stretch is the cartridge: nobody had one in 1977 that could hold a whole film. The four film screens show the same film at the same moment, each in a look of its own, so you can change over in the middle of a scene and compare them. They are also on the television in <a href="https://switchbox.retroverse.studio/">Switchbox</a>, which has a channel dial.</p>
   <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Four-tone suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
@@ -45,7 +47,69 @@
   <h2>The films</h2>
   <ul id="films"></ul>
   <p>All but two are in the public domain in the United States, as far as we can tell. <i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>, with music by Jan Morgenstern. <i>Caminandes: Llamigos</i> is by the <a href="https://studio.blender.org/films/caminandes-3/">Blender Institute</a>, 2016. Both are under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We redrew both in the console's colours, and the short versions are cut. The moonwalk is NASA's film, and NASA has no part in this site. Nor has Disney. We wrote the story cards in <i>The General</i>. The dancer's colours come from the hand-painted film. The colours of the other old films are ours. The sound is what an ordinary cartridge can play under a picture: 16 levels, 7,850 times a second. The tunes are old songs, out of copyright, played by a small program. A film that was made with sound has its own. The others were made as silent films.</p>
-  <h2>Who made this, and how</h2>
+  <!-- third-voice:song -->
+<section id="song">
+  <h2>The song</h2>
+  <p><em>The Same Moment</em>, silent-film ragtime. Old films play round the clock in three shows a day, drawn as the console could show them, and everyone watching sees the same moment. It is a song to listen to.</p>
+  <audio controls preload="none" src="https://third-voice.retroverse.studio/songs/picture-house/the-same-moment.mp3" style="display:block;width:100%;max-width:36rem;margin:1rem 0"></audio>
+  <div class="do">
+    <a class="button" href="https://third-voice.retroverse.studio/songs/picture-house/the-same-moment.mp3" download>Download the MP3&nbsp;<small>4.2 MB</small></a>
+    <a class="button" href="https://third-voice.retroverse.studio/lyrics-picture-house.html">The lyrics</a>
+  </div>
+  <details style="margin:1rem 0"><summary>The words</summary><p style="white-space:pre-line">The Early Show's at six o'clock, the Matinee's at noon
+The Late Show starts at six at night and plays beneath the moon
+There isn't any ticket and there isn't any queue
+There's a seat in every window, and I've saved a seat for you
+
+And we're all at the same moment
+In the same old picture show
+You in your town, me in mine
+And the piano down below
+When he slips, we laugh together
+Though we'll never, ever meet
+We're all at the same moment
+In the very same seat
+
+The pictures come in little dots, a hundred rows or so
+With two old colours to a line to make the faces glow
+They made them when the world was young, before a word was said
+And here they come a-dancing in the blue and gold and red
+
+And we're all at the same moment
+In the same old picture show
+You in your town, me in mine
+And the piano down below
+When he slips, we laugh together
+Though we'll never, ever meet
+We're all at the same moment
+In the very same seat
+
+You can't go back
+You can't go on
+Look away a minute
+And the minute's gone
+So hold your hat
+And hush your friend
+And stay with me
+Until the end
+
+And if you come in halfway through, well, sit down anywhere
+The reel is always turning and there's always someone there
+And when you have to go to bed, we'll never stop the show
+Somebody's got their morning on, and somebody says hello
+
+And we're all at the same moment
+In the same old picture show
+You in your town, me in mine
+And the piano down below
+
+We're all at the same moment
+In the very same seat</p></details>
+  <p class="small" style="font-size:.9em">Words and music made with generative AI models, and picked by ear by Michael Borck from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> · <a href="https://third-voice.retroverse.studio/">More songs, on Third Voice</a> · CC BY-NC-SA 4.0</p>
+</section>
+<!-- /third-voice:song -->
+
+<h2>Who made this, and how</h2>
   <p>I am Michael Borck. I have followed the Atari 2600 scene for years and I am not an expert on the machine. The people who worked out the hardware and shared what they knew are. This was made with the help of generative AI models, under my direction, and <a href="https://github.com/retroverse-studios/picture-house/blob/main/AI-USE.md">AI-USE.md</a> has the details.</p>
   <p>Part of <a href="https://2600-goggles.retroverse.studio/">2600 Goggles</a>, from <a href="https://retroverse.studio/">RetroVerse Studios</a>. Not made or approved by Atari.</p>
 </main>
