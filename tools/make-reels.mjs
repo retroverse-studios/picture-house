@@ -14,7 +14,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { fileURLToPath } from 'node:url';
 import { packPicture, pairAt, SCREENS, MAGIC, SOUND_RATE } from '../src/reel.js';
 import { PALETTE } from '../src/palette.js';
-import { lift, measure, SMALL, STRENGTH } from '../src/lift.js';
+import { lift, measure, SMALL, STRENGTH } from '../../film-to-atari/src/lift.js';
 import { programme, reelPath, originalPath, hasOriginal, sourceOf, DATA } from '../src/library.js';
 
 const top = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { rate, screens, films, sessions, lift: lifts } = programme(), CARD = rate * 4;

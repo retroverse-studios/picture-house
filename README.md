@@ -74,7 +74,7 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | [`tools/drop.mjs`](tools/drop.mjs), [`tools/draft.mjs`](tools/draft.mjs) | Watch the drop folders, and work out how to show a film nobody has set up |
 | [`tools/find-films.mjs`](tools/find-films.mjs) | Finds films in the Internet Archive and lists them to choose from |
 | [`tools/archive.mjs`](tools/archive.mjs) | Looks things up at the Internet Archive and downloads them |
-| [`src/lift.js`](src/lift.js), [`tools/compare-lift.mjs`](tools/compare-lift.mjs) | The lift for dark scenes, and a page to compare films with and without it |
+| [`tools/compare-lift.mjs`](tools/compare-lift.mjs) | Makes a page to compare films with and without the lift for dark scenes |
 | [`tools/make-card.mjs`](tools/make-card.mjs) | Copies the test card from Switchbox |
 | [`tools/sheet.mjs`](tools/sheet.mjs) | One picture of moments from every film on one screen, to look them over |
 | [`src/follow.js`](src/follow.js) | Keeps the original film in step with the clock |
@@ -150,26 +150,18 @@ This changes the repo, so it takes a commit and a deploy.
 
 ### Dark scenes
 
-Night scenes used to come out as a few dots on black. Before a film is converted, [`src/lift.js`](src/lift.js) now lifts the shadows of its dark scenes. `"lift": true` in [`programme.json`](programme.json) turns this on.
-
-1. **Find the dark.** Each picture is made small, and its middle light is taken: half the picture is darker than that, half is lighter. On a scale of 0 to 255, a scene under 48 counts as dark, and one at 14 or less gets the whole lift. In between it gets a part of it.
-2. **Go by the scene.** The film is split where the picture changes at once, and the light is averaged over about five seconds inside each scene. Without that the picture would pump.
-3. **Lift the shadows.** A gamma curve brightens the dark parts and leaves the brightest as they are. A dark scene whose brightest parts are dim too is also made up to half as bright again. More contrast would not help: a night scene nearly always has a lamp or a face in it, so it already runs from black to white.
-4. **Keep the grain down.** In the shadows a dot is mostly the average of its neighbours, or film grain would be lifted into speckle. A black and white film stays grey.
-5. **Suit the look.** `STRENGTH` sets how much each look gets. Edges gets the most, then Two-tone and Blocks. The two looks made of cells get the least, as they speckle soonest.
-
-Scenes that are not dark are left exactly as they were. It cannot find detail that the film does not have: bright shapes on real black, like the night drive in *Design for Dreaming*, hardly change.
+Night scenes used to come out as a few dots on black, so the shadows of dark scenes are lifted before a film is converted. The lift is Film to Atari's, like the looks: [how it works](https://github.com/retroverse-studios/film-to-atari/blob/main/COMPARE.md#dark-scenes). `"lift": true` in [`programme.json`](programme.json) turns it on here.
 
 A film with `"lift": false` stays as dark as it is, in `programme.json` or in the `.json` file beside a dropped film. The outlaw in *The Great Train Robbery*, the *Serpentine Dance* and *Fantasmagorie* are set so, and a film shown `instead of` one of them follows it. The horse and Gertie, which are made in ways of their own, are not lifted either.
 
-To change the lift, edit the numbers in `src/lift.js` and add one to `LIFTED`. Dropped films are then made again by themselves, one at a time, and each plays as it was until its new reels are ready. Starter films are made again with `node tools/make-reels.mjs`. To compare first, before the starter films are made again:
+To change the lift, edit the numbers in Film to Atari's [`src/lift.js`](https://github.com/retroverse-studios/film-to-atari/blob/main/src/lift.js) and add one to `LIFTED`. Push that, and put its commit in [`Dockerfile.drop`](Dockerfile.drop), which fixes the version the server uses. Dropped films are then made again by themselves, one at a time, and each plays as it was until its new reels are ready. Starter films are made again with `node tools/make-reels.mjs`. To compare first, before the starter films are made again:
 
 ```sh
 REELS=data/lifted LIFT=1 node tools/make-reels.mjs moonwalk llamigos no-guides
 node tools/compare-lift.mjs moonwalk llamigos      # then open data/lifted/index.html
 ```
 
-The looks and the piano are borrowed from Film to Atari, and Blocks from Picture Cart, when reels are made. The server uses only what is in this repo.
+The looks, the lift and the piano are borrowed from Film to Atari, and Blocks from Picture Cart, when reels are made. All work on the pictures belongs there: this project finds the films, keeps the programme and shows the result. The server uses only what is in this repo.
 
 ## The films
 

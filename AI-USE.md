@@ -7,7 +7,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 - **Plan.** Suggested sending 2600 pictures and not video, one programme run by the clock, and a screen for each look with all of them in step.
 - **Code.** Wrote the server, the browser page, the programs that download films and make the reels, and the tests.
 - **Looks.** Wrote the programs behind Two-tone, Edges, Colour cells and Fine cells, in our project [Film to Atari](https://github.com/retroverse-studios/film-to-atari).
-- **Dark scenes.** Measured the films, and wrote the program that lifts the shadows of dark scenes.
+- **Dark scenes.** Measured the films, and wrote the program that lifts the shadows of dark scenes. It is now part of Film to Atari.
 - **Films.** Searched for them, checked how each copy is marked, chose the cuts, and set how each is coloured. Chose the highlights of *The General* and wrote its story cards. Looked up the films and wrote the programme guide. For a film dropped into a folder, or one on the download list, a program sets the parts and the colours. Chose the first six films on that list from the ones already here, and found a whole copy of *The Great Train Robbery*.
 - **Test card.** Drew it, in assembly language, for our project [Switchbox](https://github.com/retroverse-studios/switchbox).
 - **Sound.** Wrote the programs that play the piano, the hoofbeats and the gunshots, and chose the tunes.
@@ -25,7 +25,7 @@ The films, which are the work of Eadweard Muybridge, the Lumière brothers, Will
 
 I check the work by watching it. That is the plan for each stage. I do not review the code line by line; the automated checks below do that job.
 
-`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, on every screen, that `curl` and a plain connection show the same thing, that every film and its sound are equally long on every screen, that the screens keep the same time, that each session starts at its hour, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, that a dark scene is lifted and a light one left alone, that a dropped film from before a change to the lift is made again, that a long film is split with nothing lost between its parts, that the film list is read and its mistakes are named, that the test card is complete, that an original film is sent in the pieces a browser asks for, and that rubbish typed at it does nothing.
+`npm test` starts the real server and replays what it sends on a small pretend terminal. It checks that sending only what changed gives the same screen as sending it all, on every screen, that `curl` and a plain connection show the same thing, that every film and its sound are equally long on every screen, that the screens keep the same time, that each session starts at its hour, that the limits on seats and time hold, that fifty can watch at once while one of them stops reading, that a dropped film from before a change to the lift is made again, that a long film is split with nothing lost between its parts, that the film list is read and its mistakes are named, that the test card is complete, that an original film is sent in the pieces a browser asks for, and that rubbish typed at it does nothing.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/picture-house/issues) or send a pull request.
 

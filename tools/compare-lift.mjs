@@ -10,7 +10,7 @@ import { once } from 'node:events';
 import { SCREENS, pairAt } from '../src/reel.js';
 import { PALETTE } from '../src/palette.js';
 import { programme, reelPath, sourceOf, TOP } from '../src/library.js';
-import { measure, SMALL } from '../src/lift.js';
+import { measure, SMALL } from '../../film-to-atari/src/lift.js';
 
 const { rate, films, screens } = programme(), W = 320, H = 224, CARD = rate * 4, AT = path.join(TOP, 'data/lifted'), MOST = rate * 40, looks = screens.map((s) => s.id), light = (v) => (v / 255) ** 2.2, mixed = [];
 const seen = (p) => (mixed[p] ??= PALETTE[p >> 7].map((v, c) => Math.round(255 * ((light(v) + light(PALETTE[p & 127][c])) / 2) ** (1 / 2.2))));

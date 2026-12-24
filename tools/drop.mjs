@@ -13,7 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { TOP, DATA, programme, originalPath, hasOriginal, sourceOf, OLD } from '../src/library.js';
 import { SCREENS } from '../src/reel.js';
-import { LIFTED } from '../src/lift.js';
+import { LIFTED } from '../../film-to-atari/src/lift.js';
 import { draft, slug, named } from './draft.mjs';
 
 const LIBRARY = path.join(DATA, 'library.json'), SERIES = path.join(DATA, 'series.json'), NEXT = path.join(DATA, 'library.next.json'), TROUBLE = path.join(DATA, 'problems.txt'), once = process.argv.includes('once'), WAIT = 10000;
