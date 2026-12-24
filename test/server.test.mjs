@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { cardOf, partsFor, named, slug } from '../tools/draft.mjs';
+import { cardOf, draft, partsFor, named, slug } from '../tools/draft.mjs';
 import { parse } from '../tools/fetch-films.mjs';
 import { download } from '../tools/archive.mjs';
 import { once } from 'node:events';
@@ -118,6 +118,10 @@ test('the house', async (t) => {
       const r = await Promise.all(Array.from({ length: 49 }, () => telnet(2200))); assert.ok(r.every((s) => { const seen = replay(s.text); return seen.cells.every(Boolean) && !seen.beyond; })); assert.ok(r.every((s) => s.ended && s.text.includes('Time is up'))); lazy.destroy();
     });
   } finally { await stop(); }
+});
+test('one colour all over is a faded print in an old film, and its own colour in a newer one', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hue-')), film = (name, colour) => { const f = path.join(dir, name); assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=${colour}:s=160x112:d=2:r=10`, '-pix_fmt', 'yuv420p', f]).status, 0); return draft(f, { medley: [] }).entry; };
+  try { assert.match(film('Desert (1910).mp4', 'orange').filter, /hue=s=0/); const own = film('Desert (2013).mp4', 'orange'); assert.doesNotMatch(own.filter ?? '', /hue/); assert.notEqual(own.look, 'Silver'); assert.match(film('Grey (2013).mp4', 'gray').filter, /hue=s=0/); assert.match(film('Desert.mp4', 'orange').filter, /hue=s=0/); } finally { fs.rmSync(dir, { recursive: true }); }
 });
 test('a dropped film gets a title, a card and a length from its file', () => {
   assert.deepEqual(named('late-show/The_Lost  World (1925).mp4'), { title: 'The Lost World', year: 1925 }); assert.deepEqual(named('Oddity.mkv'), { title: 'Oddity' });

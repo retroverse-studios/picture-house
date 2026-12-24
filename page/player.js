@@ -15,7 +15,7 @@ function get(path) {
 }
 const reel = (f, n) => get(`/reels/${sharp()}/${f.id}.reel?from=${n - (n % PART)}&v=${version}`), track = (f) => get(`/reels/sound/${f.id}.snd?v=${version}`);
 
-// The screens: each has an address, and changing over keeps the place and the sound
+// The screens, in the order of Switchbox's dial (`channel`): each has an address, and changing over keeps the place and the sound
 let look, shown = ''; const TEST = { id: 'test-card', channel: 8, name: 'Test card', about: 'Colour bars, greys and a circle, for setting up a television. An ordinary cartridge draws it, with every part of the console\'s picture chip. It is a still picture, with no sound.' }, FILM = { id: 'film', channel: 9, name: 'Original', about: 'The film itself, as ordinary video, at the same moment as the other screens. Where there is no video, as with the coming attractions, you see Fine cells.' }, all = [...screens, FILM, TEST].sort((a, b) => a.channel - b.channel), still = () => look === TEST.id;
 const tape = follower(), filmed = (f) => look === FILM.id && f.original, sharp = () => (look === FILM.id ? 'fine-cells' : look), on = () => button.getAttribute('aria-pressed') === 'true';
 // How far into the film we are, finer than one picture
@@ -28,9 +28,9 @@ function go() {
   $('line').textContent = `curl ${still() || look === FILM.id ? '' : '-N '}${location.host}${look === plain ? '' : '/' + look}`; document.title = look === plain ? 'The All-Day Picture House' : `${s.name}: The All-Day Picture House`;
 }
 for (const s of all) {
-  const a = make('a', '', { href: s.id === plain ? '/' : '/' + s.id }); a.append(make('b', s.channel), ' ' + s.name); a.dataset.id = s.id;
+  const a = make('a', s.name, { href: s.id === plain ? '/' : '/' + s.id }); a.dataset.id = s.id;
   a.onclick = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); if (s.id !== look) { history.pushState(null, '', a.href); go(); } };
-  $('screens').append(a); $('looks').append(make('dt', `${s.channel}. ${s.name}`), make('dd', s.about));
+  $('screens').append(a); $('looks').append(make('dt', s.name), make('dd', s.about));
 }
 addEventListener('popstate', go); go();
 const list = () => { $('films').replaceChildren(); for (const f of films) if (!f.guide) { const li = document.createElement('li'), a = make(f.page ? 'a' : 'span', f.title); if (f.page) a.href = f.page; li.append(a, `${f.year ? ', ' + f.year : ''}. ${f.by ? f.by + '. ' : ''}${f.sound ? 'Sound: ' + f.sound : 'Silent'}.`); $('films').append(li); } }; list();

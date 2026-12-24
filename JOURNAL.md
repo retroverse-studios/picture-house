@@ -99,3 +99,7 @@ The idea came up while making [2600 Goggles](https://github.com/retroverse-studi
 **Four screens, not five.** Michael compared the looks in Film to Atari and set what each project is for. Film to Atari is the place to explore, and keeps them all. This one shows the ones he thinks best: two that an ordinary cartridge can show, two that need a MovieCart's kind of hardware, the original film and the test card. So Blocks, Edges and Colour cells went, and Four-tone and Fine cells with four tones came in. A trial on four films settled it. Four tones take two pictures shown in turn, so a picture in a reel can now be two. Films dropped into the server's folder have no such reels yet, and until they are made again they show the plainer screen on the new channels.
 
 **The idea, in Michael's words.** Pretend it is 1977, and all you have is an Atari and a television that only works on the game channel. This is how the movie would look. The page now opens with that.
+
+**Names, not numbers.** Michael found the channel numbers on this page confusing, though they make sense on Switchbox's dial. The page now has only the names of the screens.
+
+**Two colour films in grey.** *Caminandes: Llama Drama* and *The Peacock Spider Dance* are nearly all one colour, and the converter took that for a faded old print and made them grey. That rule is now only for films from before 1940, or with no year. A newer film keeps its own colours.

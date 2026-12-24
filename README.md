@@ -33,7 +33,7 @@ Add `?colour=full` to the `curl` address for exact colours, if your terminal has
 | 8 | Test card | `/test-card` | A still picture for setting up a television, with no sound |
 | 9 | Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
 
-The channel numbers are the ones on the television in [Switchbox](https://switchbox.retroverse.studio/), where 2/3 is the games console. If one changes, change the other: `channel` in [`programme.json`](programme.json) here, and `CHANNELS` in Switchbox's `src/tv.js`. Fine cells was called MovieCart until December 2026, and `/moviecart` still works. Blocks, Edges and Colour cells were screens here until then too. Their addresses lead to Two-tone, and the looks are still in [Film to Atari](https://film-to-atari.retroverse.studio/), which is the place to try them all. The ones here are the ones Michael thinks work best.
+The channel numbers are the ones on the television in [Switchbox](https://switchbox.retroverse.studio/), where 2/3 is the games console. The page here shows only the names, in the same order. If one changes, change the other: `channel` in [`programme.json`](programme.json) here, and `CHANNELS` in Switchbox's `src/tv.js`. Fine cells was called MovieCart until December 2026, and `/moviecart` still works. Blocks, Edges and Colour cells were screens here until then too. Their addresses lead to Two-tone, and the looks are still in [Film to Atari](https://film-to-atari.retroverse.studio/), which is the place to try them all. The ones here are the ones Michael thinks work best.
 
 Two-tone and Four-tone suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 export const LONGEST = 10 * 60;                             // a film longer than this is shown in parts, one a day
+const OWN_COLOURS = 1940;                                   // from this year, a film nearly all of one colour keeps it
 const run = (what, args) => { const r = spawnSync(what, args, { maxBuffer: 1 << 28 }); if (r.error) throw r.error; return r; };
 
 export const slug = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'film';
@@ -39,11 +40,11 @@ export function draft(file, { extra = {}, medley }) {
   // The middle of what is left, 10 wide to 7 high, as seen: some films have dots that are not square
   const [n, d] = (v.sample_aspect_ratio ?? '1:1').split(':').map(Number), dot = n > 0 && d > 0 ? n / d : 1; let w = x1 - x0, h = y1 - y0; if ((w * dot) / h > 10 / 7) w = (h * 10) / 7 / dot; else h = (w * dot * 7) / 10;
   const crop = [w, h, x0 + (x1 - x0 - w) / 2, y0 + (y1 - y0 - h) / 2].map((q) => Math.floor(q / 2) * 2).join(':');
-  // Its colours. One hue all over is an old tint or a faded print, and shows better as grey
-  let sum = 0, cx = 0, cy = 0, light = 0, dots = 0;
+  // Its colours. In an old film, one hue all over is a tint or a faded print, and shows better as grey. In a newer one it is the film's own: a desert, or a stage
+  const who = { ...named(file), ...extra }; let sum = 0, cx = 0, cy = 0, light = 0, dots = 0;
   for (const t of moments) { const px = run('ffmpeg', ['-v', 'error', '-ss', t, '-i', file, '-frames:v', '1', '-vf', `crop=${crop},scale=32:22:flags=area`, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']).stdout; for (let i = 0; i + 2 < px.length; i += 3) { const [r, g, b] = [px[i], px[i + 1], px[i + 2]], p = r - (g + b) / 2, q = ((g - b) * Math.sqrt(3)) / 2; sum += Math.hypot(p, q); cx += p; cy += q; light += 0.3 * r + 0.59 * g + 0.11 * b; dots++; } }
-  if (!dots) throw new Error('no pictures could be read'); const strong = sum / dots, one = sum ? Math.hypot(cx, cy) / sum : 1, colour = strong > 9 && one < 0.93, dark = light / dots < 75;
-  const who = { ...named(file), ...extra }, looks = ['Sunset', 'Orange', 'Violet', 'Blue', 'Green', 'Red'], pick = [...who.title].reduce((s, c) => s + c.codePointAt(0), 0);
+  if (!dots) throw new Error('no pictures could be read'); const strong = sum / dots, one = sum ? Math.hypot(cx, cy) / sum : 1, colour = strong > 9 && (one < 0.93 || who.year >= OWN_COLOURS), dark = light / dots < 75;
+  const looks = ['Sunset', 'Orange', 'Violet', 'Blue', 'Green', 'Red'], pick = [...who.title].reduce((s, c) => s + c.codePointAt(0), 0);
   const filter = (colour ? '' : 'hue=s=0,') + (dark ? 'eq=gamma=1.3,' : '');
   const f = { card: cardOf(who.title), look: colour ? looks[pick % looks.length] : 'Silver', crop, ...(filter ? { filter } : {}), ...who };
   // `keep` is the stretch of the film to use. Cuts or scenes from the .json file are left as they are
