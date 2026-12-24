@@ -1,10 +1,10 @@
-// Draws a reel's picture for a terminal of 80 by 24: 44 rows down, two to a line of text, and 40
-// blocks across, two columns each, or 80 for the finer screens. The terminal has fewer rows than the
+// Draws a reel's picture for a terminal of 80 by 24: 44 rows down, two to a line of text, and 80
+// across. The terminal has fewer rows than the
 // console has lines, so each is the average of a few, brought back to the nearest 2600 colour.
-import { SCREENS, pairAt } from './reel.js';
+import { SCREENS, mixAt, parts, plainly } from './reel.js';
 import { PALETTE } from './palette.js';
 
-export const ROWS = 44, across = (s) => (s.wide === 40 ? 40 : 80), TEXT = ROWS / 2, ESC = '\x1b';
+export const ROWS = 44, COLUMNS = 80, TEXT = ROWS / 2, ESC = '\x1b';
 const LINEAR = PALETTE.map((c) => c.map((v) => (v / 255) ** 2.2));
 const near = new Map();
 // The nearest of the console's colours, keeping to the hues that were there, so greys stay grey.
@@ -20,17 +20,16 @@ function nearest(r, g, b, hues) {
 const shares = (from, to) => Array.from({ length: to }, (_, i) => { const a = (i * from) / to, b = ((i + 1) * from) / to, out = []; for (let p = Math.floor(a); p < b - 1e-9; p++) out.push([p, Math.min(b, p + 1) - Math.max(a, p)]); return out; });
 // Down, whole lines only: a line belongs to one row
 const lines = (from) => Array.from({ length: ROWS }, (_, r) => { const a = Math.floor((r * from) / ROWS), b = Math.floor(((r + 1) * from) / ROWS); return Array.from({ length: b - a }, (_, i) => a + i); });
-const PLAN = new Map(Object.values(SCREENS).map((s) => [s, { cols: shares(s.wide, across(s)), rows: lines(s.lines) }]));
-export const shrink = (s, reel, at) => smaller(PLAN.get(s), (x, y) => pairAt(s, reel, at, x, y));
+const PLAN = new Map(Object.values(SCREENS).map((s) => [s, { cols: shares(s.wide, COLUMNS), rows: lines(s.lines) }]));
+export const shrink = (s, reel, at) => smaller(PLAN.get(s), (x, y) => mixAt(s, reel, at, x, y));
 // A still picture, a byte for each position: the test card
-export const shrinkStill = (px, wide, high) => smaller({ cols: shares(wide, 80), rows: lines(high) }, (x, y) => px[y * wide + x] * 129);
+export const shrinkStill = (px, wide, high) => smaller({ cols: shares(wide, COLUMNS), rows: lines(high) }, (x, y) => plainly(px[y * wide + x]));
 function smaller({ cols, rows }, at) {
   const W = cols.length, out = new Uint8Array(W * ROWS);
   for (let r = 0; r < ROWS; r++) for (let x = 0; x < W; x++) {
     let R = 0, G = 0, B = 0, n = 0, hues = 0;
     for (const y of rows[r]) for (const [p, part] of cols[x]) {
-      const pair = at(p, y), i = pair >> 7, j = pair & 127, c = LINEAR[i], d = LINEAR[j], h = part / 2;
-      R += (c[0] + d[0]) * h; G += (c[1] + d[1]) * h; B += (c[2] + d[2]) * h; n += part; if (i) hues |= 1 << (i >> 3); if (j) hues |= 1 << (j >> 3);
+      n += part; for (const i of parts(at(p, y))) { const c = LINEAR[i], h = part / 4; R += c[0] * h; G += c[1] * h; B += c[2] * h; if (i) hues |= 1 << (i >> 3); }
     }
     out[r * W + x] = nearest(R / n, G / n, B / n, hues);
   }

@@ -1,5 +1,5 @@
 // Plays the programme by the clock, so every screen, browser and terminal shows the same moment.
-import { SCREENS, SOUND_RATE, pairAt, whatsOn } from './reel.js';
+import { SCREENS, SOUND_RATE, mixAt, seer, whatsOn } from './reel.js';
 import { PALETTE } from './palette.js';
 import { follower } from './follow.js';
 const $ = (id) => document.getElementById(id), tv = $('tv'), pen = tv.getContext('2d'), title = $('title'), next = $('next'), button = $('sound');
@@ -16,7 +16,7 @@ function get(path) {
 const reel = (f, n) => get(`/reels/${sharp()}/${f.id}.reel?from=${n - (n % PART)}&v=${version}`), track = (f) => get(`/reels/sound/${f.id}.snd?v=${version}`);
 
 // The screens: each has an address, and changing over keeps the place and the sound
-let look, shown = ''; const TEST = { id: 'test-card', channel: 9, name: 'Test card', about: 'Colour bars, greys and a circle, for setting up a television. An ordinary cartridge draws it, with every part of the console\'s picture chip. It is a still picture, with no sound.' }, FILM = { id: 'film', channel: 10, name: 'Original', about: 'The film itself, as ordinary video, at the same moment as the other screens. Where there is no video, as with the coming attractions, you see Fine cells.' }, all = [...screens, FILM, TEST].sort((a, b) => a.channel - b.channel), still = () => look === TEST.id;
+let look, shown = ''; const TEST = { id: 'test-card', channel: 8, name: 'Test card', about: 'Colour bars, greys and a circle, for setting up a television. An ordinary cartridge draws it, with every part of the console\'s picture chip. It is a still picture, with no sound.' }, FILM = { id: 'film', channel: 9, name: 'Original', about: 'The film itself, as ordinary video, at the same moment as the other screens. Where there is no video, as with the coming attractions, you see Fine cells.' }, all = [...screens, FILM, TEST].sort((a, b) => a.channel - b.channel), still = () => look === TEST.id;
 const tape = follower(), filmed = (f) => look === FILM.id && f.original, sharp = () => (look === FILM.id ? 'fine-cells' : look), on = () => button.getAttribute('aria-pressed') === 'true';
 // How far into the film we are, finer than one picture
 const exactly = (picture) => (picture + (((now() % 86400000) / 1000) * rate) % 1) / rate;
@@ -48,10 +48,7 @@ function programme() {
   }));
 }
 
-// A dot on a screen that flickers is seen as half of one colour and half of the other, as light adds up
-const light = (v) => (v / 255) ** 2.2, mixed = [];
-const seen = (pair) => (mixed[pair] ??= PALETTE[pair >> 7].map((v, c) => Math.round(255 * ((light(v) + light(PALETTE[pair & 127][c])) / 2) ** (1 / 2.2))));
-let image, listed = '', card = null;
+const seen = seer(PALETTE); let image, listed = '', card = null;
 // The test card: fetched once, and drawn once
 function test() {
   if (shown === TEST.id) return; card ??= fetch('/test-card.bin').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => (card = new Uint8Array(b)), () => setTimeout(() => (card = null), 3000)); if (!(card instanceof Uint8Array)) return;
@@ -65,7 +62,7 @@ function test() {
   if (data && (real || key !== shown)) {
     if (real) { if (tv.width !== 480) { tv.width = 480; tv.height = 360; image = null; } tv.className = 'film'; pen.drawImage(tape.video, 0, 0, 480, 360); } else {
     if (image?.width !== s.wide || image.height !== s.lines) { tv.className = ''; tv.width = s.wide; tv.height = s.lines; image = pen.createImageData(s.wide, s.lines); }
-    for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(pairAt(s, data, (picture % PART) * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
+    for (let y = 0, i = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++, i += 4) { const c = seen(mixAt(s, data, (picture % PART) * s.size, x, y)); image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255; }
     pen.putImageData(image, 0, 0); }
     shown = key;
     const t = name(f), o = $('original'); o.hidden = !f.page; if (f.page && o.href !== f.page) o.href = f.page; if (title.textContent !== t) { title.textContent = t; tv.setAttribute('aria-label', 'Now showing: ' + t); }

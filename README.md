@@ -2,11 +2,11 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
-Three shows a day, one clock, five screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
+Three shows a day, one clock, four screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
 
 ```
 curl -N picture-house.retroverse.studio           # in a terminal. Ctrl-C to leave
-curl -N picture-house.retroverse.studio/edges     # the same moment on another screen
+curl -N picture-house.retroverse.studio/four-own  # the same moment on another screen
 ```
 
 or in a browser at <https://picture-house.retroverse.studio/>. To run it on your own computer:
@@ -25,20 +25,19 @@ Add `?colour=full` to the `curl` address for exact colours, if your terminal has
 | Channel | Screen | Address | What it shows |
 | --- | --- | --- | --- |
 | 4 | Two-tone | `/` or `/two-tone` | 96 dots by 116 lines, with the film's own light and dark colour on each pair of lines |
-| 5 | Blocks | `/blocks` | 40 blocks by 192 lines, two colours a line. No flicker |
-| 6 | Edges | `/edges` | The same size as Two-tone, only the outlines |
-| 7 | Colour cells | `/colour-cells` | The same size as Two-tone, four colours on each pair of lines, shared among blocks of 8 dots |
-| 8 | Fine cells | `/fine-cells` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
-| 9 | Test card | `/test-card` | A still picture for setting up a television, with no sound |
-| 10 | Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
+| 5 | Four-tone | `/four-own` | The same size, with four tones of the film's own colours on each pair of lines |
+| 6 | Fine cells | `/fine-cells` | 80 dots by 96 lines, with a colour for every 8 dots of every line |
+| 7 | Fine cells, four tones | `/fine-four` | The same size, with a bright and a dimmer colour for every 8 dots |
+| 8 | Test card | `/test-card` | A still picture for setting up a television, with no sound |
+| 9 | Original | `/film` | The film itself, as ordinary video, at the same moment. In a browser only |
 
-The channel numbers are the ones on the television in [Switchbox](https://switchbox.retroverse.studio/), where 2/3 is the games console. If one changes, change the other: `channel` in [`programme.json`](programme.json) here, and `CHANNELS` in Switchbox's `src/tv.js`. Fine cells was called MovieCart until December 2026, and `/moviecart` still works.
+The channel numbers are the ones on the television in [Switchbox](https://switchbox.retroverse.studio/), where 2/3 is the games console. If one changes, change the other: `channel` in [`programme.json`](programme.json) here, and `CHANNELS` in Switchbox's `src/tv.js`. Fine cells was called MovieCart until December 2026, and `/moviecart` still works. Blocks, Edges and Colour cells were screens here until then too. Their addresses lead to Two-tone, and the looks are still in [Film to Atari](https://film-to-atari.retroverse.studio/), which is the place to try them all. The ones here are the ones Michael thinks work best.
 
-Two-tone and Edges suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
+Two-tone and Four-tone suit a terminal best. `plain` in [`programme.json`](programme.json) says which screen the plain address shows.
 
-An ordinary cartridge can show channels 4 to 7. Fine cells is inspired by [MovieCart](https://github.com/lodefmode/moviecart), by Lodef Mode, a cartridge with a processor and a memory card inside, and would need hardware like it. MovieCart came first, does far more, and inspired Colour cells too. We lay the pictures out as it does, with a program of our own and none of its code.
+An ordinary cartridge can show channels 4 and 5. Channels 6 and 7 need more. Fine cells is inspired by [MovieCart](https://github.com/lodefmode/moviecart), by Lodef Mode, a cartridge with a processor and a memory card inside, and would need hardware like it. MovieCart came first, and does far more. We lay the pictures out as it does, with a program of our own and none of its code.
 
-On a console every screen but Blocks flickers, as each dot is lit in every other TV frame. We show the average. The five film screens play 12 pictures a second here.
+On a console all four flicker, as each dot is lit in every other TV frame. The two with four tones show two pictures in turn, which your eye adds up, and flicker more. We show the average. The four film screens play 12 pictures a second here.
 
 The test card is the picture that a real 4K cartridge draws. The cartridge is part of [Switchbox](https://github.com/retroverse-studios/switchbox), and `node tools/make-card.mjs` copies its picture here.
 
@@ -48,7 +47,7 @@ The looks, the piano and most of the new films come from [Film to Atari](https:/
 
 The day has three shows, in Perth time: The Early Show from 6, The Matinee from 12, and The Late Show from 18 until morning. Each opens with a guide to what is coming up, then goes round its films until the next show starts. A film that is on when the show ends is cut short.
 
-Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,344 to 1,920 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. The server reads reels from the disk a piece at a time. A browser gets the reels of the screen it is on, 20 seconds at a time, and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
+Each film is converted once, in advance, into a *reel* for each screen, twelve pictures a second. A picture is 1,508 to 3,840 bytes. All the reels of a film have the same number of pictures, so the screens cannot drift apart. The server reads reels from the disk a piece at a time. A browser gets the reels of the screen it is on, 20 seconds at a time, and plays them by the clock. For a terminal the server makes each drawing once for each screen that has someone watching, sends everyone only what changed, and never acts on what a visitor types, apart from leaving.
 
 No Atari takes part in the conversion, real or emulated. Ordinary JavaScript programs do it, on the processor of whatever computer makes the reels: ours for the starter films, the server for dropped ones. Your browser then draws the dots, and for a terminal the server does. The picture sizes and the limits on colours are ones a 2600 could keep to. Its 6507 processor could not work the pictures out from a film, but it can show ones already made, and that is how the cartridges from Film to Atari work. The test card is the exception: its picture came from running a real cartridge in an emulator.
 
@@ -69,7 +68,7 @@ There are limits, set in the environment: `MOST` (100 seats), `MOST_EACH` (4 for
 | Path | What it is |
 | --- | --- |
 | [`programme.json`](programme.json) | The sessions, and the films, with where each came from and how it is coloured |
-| [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart), [2600 Goggles](https://github.com/retroverse-studios/2600-goggles) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
+| [`tools/make-reels.mjs`](tools/make-reels.mjs) | Fetches the films and makes the reels and the sound. Needs [Picture Cart](https://github.com/retroverse-studios/picture-cart) and [Film to Atari](https://github.com/retroverse-studios/film-to-atari) beside this folder, ffmpeg and ImageMagick |
 | [`films.txt`](films.txt), [`tools/fetch-films.mjs`](tools/fetch-films.mjs) | The list of films to download, and the program that follows it |
 | [`tools/drop.mjs`](tools/drop.mjs), [`tools/draft.mjs`](tools/draft.mjs) | Watch the drop folders, and work out how to show a film nobody has set up |
 | [`tools/find-films.mjs`](tools/find-films.mjs) | Finds films in the Internet Archive and lists them to choose from |
@@ -138,11 +137,11 @@ This changes the repo, so it takes a commit and a deploy.
    - `id`, `title`, `year`, `by`, `page`: a short name, and what the page says. `card` is one or two lines of up to 10 letters for the title screen, and `look` its colours.
    - `from`: the address of the video. For one on your own computer use `file`, such as `films/my-film.mp4`.
    - `cuts`: which seconds, as `[[start, length]]`. `crop`: which part of the frame, as `width:height:left:top`. Leave it out for the middle.
-   - `ink`: the colours of Edges. `tint`: a colour for a black and white film. `hue`: the colour on Blocks, 0 to 15, or `"all"`.
+   - `tint`: a colour for a black and white film. `"untinted": true` keeps it off the two Fine cells screens.
    - `sound`: `{ "name": "...", "voice": true }` for the film's own speech, `"music": true` for its own music, or a `tune` for the piano. Leave it out for a silent film.
    - `scenes`, in place of `cuts`, tells a long film in parts: `[{ "say": ["HE GIVES", "CHASE"], "cut": [start, length] }]`. `say` is a card in our lettering, and may be left out.
    - Then add its `id` to one or more of the `sessions`, which are the shows.
-2. `node tools/make-reels.mjs my-film` makes all five reels and the sound, and the guides again.
+2. `node tools/make-reels.mjs my-film` makes all four reels and the sound, and the guides again.
    - Write its story and background in `guide-notes.json`, then run `node tools/make-guide.mjs`, which makes the programme guide as a page (`/guide`) and a PDF. It needs ImageMagick and Google Chrome.
 3. `node tools/sheet.mjs out.png two-tone my-film` makes a picture to look over. Then `npm start` and watch it.
 4. `npm test`, and commit the reels with the entry. Say in this file and on the page where the film is from.
@@ -154,14 +153,14 @@ Night scenes used to come out as a few dots on black, so the shadows of dark sce
 
 A film with `"lift": false` stays as dark as it is, in `programme.json` or in the `.json` file beside a dropped film. The outlaw in *The Great Train Robbery*, the *Serpentine Dance* and *Fantasmagorie* are set so, and a film shown `instead of` one of them follows it. The horse and Gertie, which are made in ways of their own, are not lifted either.
 
-To change the lift, edit the numbers in Film to Atari's [`src/lift.js`](https://github.com/retroverse-studios/film-to-atari/blob/main/src/lift.js) and add one to `LIFTED`. Push that, and put its commit in [`Dockerfile.drop`](Dockerfile.drop), which fixes the version the server uses. Dropped films are then made again by themselves, one at a time, and each plays as it was until its new reels are ready. Starter films are made again with `node tools/make-reels.mjs`. To compare first, before the starter films are made again:
+When the screens in `programme.json` change, or the lift does, dropped films are made again by themselves, one at a time, and each plays as it was until its new reels are ready. Until then a film made before the four-tone screens shows Two-tone and Fine cells on them. To change the lift, edit the numbers in Film to Atari's [`src/lift.js`](https://github.com/retroverse-studios/film-to-atari/blob/main/src/lift.js) and add one to `LIFTED`. Push that, and put its commit in [`Dockerfile.drop`](Dockerfile.drop), which fixes the version the server uses. Starter films are made again with `node tools/make-reels.mjs`. To compare first, before the starter films are made again:
 
 ```sh
 REELS=data/lifted LIFT=1 node tools/make-reels.mjs moonwalk llamigos no-guides
 node tools/compare-lift.mjs moonwalk llamigos      # then open data/lifted/index.html
 ```
 
-The looks, the lift and the piano are borrowed from Film to Atari, and Blocks from Picture Cart, when reels are made. All work on the pictures belongs there: this project finds the films, keeps the programme and shows the result. The server uses only what is in this repo.
+The looks, the lift and the piano are borrowed from Film to Atari, and the lettering on the title cards from Picture Cart, when reels are made. All work on the pictures belongs there: this project finds the films, keeps the programme and shows the result. The server uses only what is in this repo.
 
 ## The films
 

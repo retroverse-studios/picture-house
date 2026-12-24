@@ -5,21 +5,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { SCREENS, pairAt } from '../src/reel.js';
+import { SCREENS, mixAt, seer } from '../src/reel.js';
 import { PALETTE } from '../src/palette.js';
 
 const top = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), read = (p) => JSON.parse(fs.readFileSync(path.join(top, p))), { rate, films, sessions, screens } = read('programme.json'), notes = read('guide-notes.json');
-const shown = [...new Set(sessions.flatMap((s) => s.films))].map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide), LOOKS = ['two-tone', 'fine-cells', 'edges'];
+const shown = [...new Set(sessions.flatMap((s) => s.films))].map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide), LOOKS = ['two-tone', 'four-own', 'fine-four'], seen = seer(PALETTE);
 const missing = shown.filter((f) => !notes[f.id]); if (missing.length) throw new Error('no notes for ' + missing.map((f) => f.id).join(', '));
 const h = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const seconds = (f) => (fs.statSync(path.join(top, `reels/blocks/${f.id}.reel`)).size - 4) / SCREENS.blocks.size / rate, long = (s) => s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`;
+const seconds = (f) => (fs.statSync(path.join(top, `reels/two-tone/${f.id}.reel`)).size - 4) / SCREENS['two-tone'].size / rate, long = (s) => s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`;
 const hour = (n) => `${n % 12 || 12} ${n < 12 ? 'am' : 'pm'}`;
 
 // One moment of a film on one screen, as a PNG in the page. Pairs of colours are averaged as light, as an eye does
 function still(f, look, at) {
   const s = SCREENS[look], W = 320, H = 224, b = Buffer.alloc(s.size), fd = fs.openSync(path.join(top, `reels/${look}/${f.id}.reel`)), px = Buffer.alloc(W * H * 3);
   const got = fs.readSync(fd, b, 0, s.size, 4 + Math.round(at * rate) * s.size); fs.closeSync(fd); if (got !== s.size) throw new Error(`${f.id} has no picture at ${at} s`);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = pairAt(s, b, 0, Math.floor((x * s.wide) / W), Math.floor((y * s.lines) / H)), a = PALETTE[p >> 7], d = PALETTE[p & 127]; px.set(a.map((v, i) => Math.round((((v / 255) ** 2.2 + (d[i] / 255) ** 2.2) / 2) ** (1 / 2.2) * 255)), (y * W + x) * 3); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.set(seen(mixAt(s, b, 0, Math.floor((x * s.wide) / W), Math.floor((y * s.lines) / H))), (y * W + x) * 3);
   return 'data:image/png;base64,' + execFileSync('magick', ['-size', `${W}x${H}`, '-depth', '8', 'rgb:-', '-define', 'png:compression-level=9', 'PNG8:-'], { input: px }).toString('base64');
 }
 const name = (look) => screens.find((s) => s.id === look).name;
@@ -46,7 +46,7 @@ const html = `<!doctype html>
 <h2>The day</h2>
 <table>${sessions.map((s, i) => `<tr><td>${h(s.name)}</td><td>${hour(s.from)} to ${hour(sessions[(i + 1) % sessions.length].from)}</td><td>${s.films.map((id) => films.find((f) => f.id === id)).filter((f) => !f.guide).map((f) => `<a href="#${f.id}">${h(f.title.replace(/: the highlights$/, ''))}</a>`).join(', ')}</td></tr>`).join('')}</table>
 <p>These are Perth times, in Western Australia (UTC+8). The page shows them in your own. Each show opens with a short guide on the screen and then goes round and round.</p>
-<p>Every film plays on five screens at the same moment, each in a look of its own. The three pictures with each film come from ${LOOKS.map(name).join(', ').replace(/, ([^,]*)$/, ' and $1')}, in that order.</p>
+<p>Every film plays on four screens at the same moment, each in a look of its own. The three pictures with each film come from ${LOOKS.map(name).join('; ').replace(/; ([^;]*)$/, '; and $1')}, in that order.</p>
 <h2>The films</h2>
 ${shown.map(entry).join('\n')}
 <!-- more -->

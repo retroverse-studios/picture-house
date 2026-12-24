@@ -11,10 +11,11 @@ import { cardOf, partsFor, named, slug } from '../tools/draft.mjs';
 import { parse } from '../tools/fetch-films.mjs';
 import { download } from '../tools/archive.mjs';
 import { once } from 'node:events';
-import { shrink, draw, across, ROWS } from '../src/terminal.js';
-import { SCREENS, SOUND_RATE, packPicture, pairAt, whatsOn } from '../src/reel.js';
+import { shrink, draw, COLUMNS, ROWS } from '../src/terminal.js';
+import { PALETTE } from '../src/palette.js';
+import { SCREENS, SOUND_RATE, packPicture, mixAt, parts, seer, whatsOn } from '../src/reel.js';
 
-const LOOKS = Object.keys(SCREENS), { films: FILMS, rate: RATE, plain: PLAIN, sessions: SESSIONS } = JSON.parse(fs.readFileSync(new URL('../programme.json', import.meta.url)));
+const LOOKS = Object.keys(SCREENS), { films: FILMS, rate: RATE, sessions: SESSIONS } = JSON.parse(fs.readFileSync(new URL('../programme.json', import.meta.url)));
 const WEB = 18606, TEL = 18607, home = `http://127.0.0.1:${WEB}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let child;
 async function start(env = {}) {
@@ -26,7 +27,7 @@ const telnet = (ms, say) => new Promise((done) => { const c = net.connect(TEL, '
 const curl = async (path, ms) => { const stopper = new AbortController(), r = await fetch(home + path, { headers: { 'user-agent': 'curl/8' }, signal: stopper.signal }); let n = '', got = [], t = setTimeout(() => stopper.abort(), ms); const d = new TextDecoder(); try { for await (const c of r.body) { got.push(Buffer.from(c)); n += d.decode(c, { stream: true }); } } catch {} clearTimeout(t); return { status: r.status, text: n, got }; };
 
 // A very small terminal: enough to replay what the server sends and see what is on the screen.
-function replay(text, WIDE = across(SCREENS[PLAIN])) {
+function replay(text, WIDE = COLUMNS) {
   const each = 80 / WIDE;
   const cells = Array(WIDE * ROWS).fill(''); let row = 0, col = 0, fg = '', bg = '', beyond = false;
   for (const m of text.matchAll(/\x1b\[([\d;]*)([A-Za-z])|([^\x1b])/g)) {
@@ -38,11 +39,13 @@ function replay(text, WIDE = across(SCREENS[PLAIN])) {
   return { cells, beyond };
 }
 
-test('a picture survives being packed, for every screen', () => {
+test('a picture survives being packed, for every screen, with one turn or two', () => {
   for (const s of Object.values(SCREENS)) {
-    const rows = s.lines / s.tall, pic = { paper: Uint8Array.from({ length: rows }, (_, i) => (i * 2) & 254), ink: Uint8Array.from({ length: rows * s.inks }, (_, i) => (i * 6 + 2) & 254), bits: Uint8Array.from({ length: s.wide * s.lines }, (_, i) => (i * 7919 >> 3) & 1) }, p = packPicture(s, pic);
-    for (let y = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++) { const r = Math.floor(y / s.tall), paper = s.paper ? pic.paper[r] / 2 : 0, ink = pic.ink[r * s.inks + (x >> 3) % s.inks] / 2; assert.equal(pairAt(s, p, 0, x, y), pic.bits[y * s.wide + x] ? ink * 128 + (s.half ? paper : ink) : paper * 129); }
+    const rows = s.lines / s.tall, make = (n) => ({ paper: Uint8Array.from({ length: rows }, (_, i) => (i * 2 + n * 8) & 254), ink: Uint8Array.from({ length: rows * s.inks }, (_, i) => (i * 6 + 2 + n * 20) & 254), bits: Uint8Array.from({ length: s.wide * s.lines }, (_, i) => ((i + n) * 7919 >> 3) & 1) }), two = [make(0), make(1)];
+    const want = (pic, x, y) => { const r = Math.floor(y / s.tall), paper = s.paper ? pic.paper[r] / 2 : 0; return [pic.bits[y * s.wide + x] ? pic.ink[r * s.inks + (x >> 3) % s.inks] / 2 : paper, paper]; };
+    for (const [pic, [a, b]] of [[two[0], [two[0], two[0]]], ...(s.turns === 2 ? [[{ halves: two }, two]] : [])]) { const p = packPicture(s, pic); assert.equal(p.length, s.size); for (let y = 0; y < s.lines; y++) for (let x = 0; x < s.wide; x++) assert.deepEqual(parts(mixAt(s, p, 0, x, y)), [...want(a, x, y), ...want(b, x, y)]); }
   }
+  const seen = seer(PALETTE); PALETTE.forEach((c, i) => assert.deepEqual(seen(i * 2113665), c)); const [white, half, quarter] = [[7, 7, 7, 7], [7, 0, 7, 0], [7, 0, 0, 0]].map((p) => seen(p.reduce((n, v) => n * 128 + v, 0))[0]); assert.ok(white > half && half > quarter && quarter > 0);
 });
 test('every film is as long on every screen, and its sound as long as its pictures', () => {
   for (const f of FILMS) {
@@ -79,11 +82,12 @@ test('the house', async (t) => {
       assert.ok(same > 0.99, 'alike: ' + same);
     });
     await t.test('every screen has an address for curl and for a browser, and they keep the same time', async () => {
-      const got = await Promise.all(['two-tone', 'edges', 'colour-cells'].map((l) => curl('/' + l, 1500)));
+      const got = await Promise.all(['two-tone', 'four-own', 'fine-four'].map((l) => curl('/' + l, 1500)));
       for (const g of got) { assert.equal(g.status, 200); const r = replay(g.text, 80); assert.ok(r.cells.every(Boolean) && !r.beyond); }
       const names = got.map((g) => g.text.match(/\x1b\[2K([^\x1b]+)/g).at(-1)); assert.equal(new Set(names).size, 1);
       for (const p of ['/fine-cells', '/moviecart']) assert.ok(replay((await curl(p, 500)).text, 80).cells.every(Boolean), p);   // its old name still works
-      for (const l of ['', ...LOOKS]) assert.match(await (await fetch(`${home}/${l}`, { headers: { 'user-agent': 'Mozilla/5.0' } })).text(), /<canvas/);
+      for (const p of ['/edges', '/blocks', '/colour-cells']) assert.ok(replay((await curl(p, 500)).text).cells.every(Boolean), p);        // gone, and they lead to the plain address
+      for (const l of ['', 'edges', ...LOOKS]) assert.match(await (await fetch(`${home}/${l}`, { headers: { 'user-agent': 'Mozilla/5.0' } })).text(), /<canvas/);
     });
     await t.test('Ctrl-C and q leave by telnet; rubbish does nothing', async () => {
       const [c, q, junk] = await Promise.all([telnet(700, Buffer.from([3])), telnet(700, 'q'), telnet(700, 'hello\r\n\x00\xff'.repeat(500))]);
@@ -93,7 +97,7 @@ test('the house', async (t) => {
       const get = (p) => fetch(home + p, { headers: { 'user-agent': 'Mozilla/5.0' } });
       assert.match(await (await get('/')).text(), /<canvas/); const { films } = await (await get('/programme.json')).json(); assert.equal(films.length, FILMS.length); assert.ok(!/"(reels|track|tune)"/.test(JSON.stringify(films)));
       const sizes = await Promise.all(films.flatMap((f) => LOOKS.map(async (l) => { const size = async (n) => (await (await get(`/reels/${l}/${f.id}.reel?from=${n}`)).arrayBuffer()).byteLength / SCREENS[l].size, last = f.pictures - 1; return (await size(0)) === Math.min(240, f.pictures) && (await size(last)) === 1 && (await get(`/reels/${l}/${f.id}.reel?from=${f.pictures}`)).status === 404; }))); assert.ok(sizes.every(Boolean));
-      for (const p of ['/../package.json', '/%2e%2e/src/server.mjs', '/reels/../../README.md', '/nothing', '/reels/nothing/horse.reel', '/reels/constructor/horse.reel', '/reels/sound/train.snd', '/reels/sound/horse.reel', '/reels/blocks/horse.reel', '/reels/blocks/horse.reel?from=-1']) assert.equal((await get(p)).status, 404);
+      for (const p of ['/../package.json', '/%2e%2e/src/server.mjs', '/reels/../../README.md', '/nothing', '/reels/nothing/horse.reel', '/reels/constructor/horse.reel', '/reels/sound/train.snd', '/reels/sound/horse.reel', '/reels/edges/horse.reel?from=0', '/reels/two-tone/horse.reel', '/reels/two-tone/horse.reel?from=-1']) assert.equal((await get(p)).status, 404);
       assert.equal((await fetch(home + '/', { method: 'POST', body: 'x' })).status, 405);
     });
     await t.test('seats are given back, and one visitor gets four at most', async () => {
@@ -185,7 +189,10 @@ test('a dropped film joins and leaves while the house is open, and a broken prog
   await start({ DATA: data });
   try {
     assert.deepEqual(await ids(), []); lib('a1', ['robbers-2']); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
-    assert.equal((await (await fetch(home + '/reels/edges/robbers-2.reel?from=0')).arrayBuffer()).byteLength > 1508 * 100, true); assert.equal((await fetch(home + '/reels/sound/robbers-2.snd')).status, 200);
+    assert.equal((await (await fetch(home + '/reels/four-own/robbers-2.reel?from=0')).arrayBuffer()).byteLength > 3016 * 100, true); assert.equal((await fetch(home + '/reels/sound/robbers-2.snd')).status, 200);
+    // From before the four-tone screens: they show the screen they grew from, the same picture in both turns
+    for (const l of ['four-own', 'fine-four']) fs.rmSync(at('reels/' + l), { recursive: true }); fs.renameSync(at('reels/fine-cells'), at('reels/moviecart')); fs.utimesSync(at('library.json'), new Date(), new Date(Date.now() + 5000)); await wait(3600); const bytes = async (l, id = 'robbers-2') => Buffer.from(await (await fetch(`${home}/reels/${l}/${id}.reel?from=50`)).arrayBuffer());
+    for (const [now, was] of [['four-own', 'two-tone'], ['fine-four', 'fine-cells']]) for (const id of ['robbers-2', 'guide-matinee']) { const a = await bytes(now, id), b = await bytes(was, id), n = SCREENS[was].size; assert.equal(a.length, b.length * 2); for (const k of [0, 7]) for (const t of [0, 1]) assert.ok(a.subarray((k * 2 + t) * n, (k * 2 + t + 1) * n).equals(b.subarray(k * n, (k + 1) * n))); }
     const page = await (await fetch(home + '/guide')).text(); assert.ok(page.includes('&lt;b&gt;Robbers 2') && !page.includes('javascript:'));
     fs.writeFileSync(at('library.json'), '{ "stamp": '); await wait(3600); assert.deepEqual(await ids(), ['robbers-2']);
     lib('a3', ['long-robbery']); await wait(3600); const p = await (await fetch(home + '/programme.json')).json(), names = p.films.map((f) => f.id); assert.ok(!names.includes('robbery') && names.includes('long-robbery')); assert.equal(p.sessions.find((s) => s.id === 'matinee').films.filter((i) => names[i] === 'long-robbery').length, 1);
@@ -195,14 +202,16 @@ test('a dropped film joins and leaves while the house is open, and a broken prog
   } finally { await stop(); fs.rmSync(data, { recursive: true, force: true }); }
 });
 
-test('a dropped film from before the lift is made again once, and keeps its length and its original', async () => {
+test('a dropped film from before the lift or a new screen is made again once, and keeps its length and its original', async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'house-')), at = (p) => path.join(data, p), lib = () => JSON.parse(fs.readFileSync(at('library.json')));
   const drop = () => { const r = spawnSync(process.execPath, ['tools/drop.mjs', 'once'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATA: data }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout; };
   try {
     fs.mkdirSync(at('matinee')); fs.mkdirSync(at('originals')); for (const f of FILMS) fs.writeFileSync(at(`originals/${f.id}.mp4`), '');      // or it would make them, if the films are here
     spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x112:rate=12:duration=3', '-vf', 'eq=brightness=-0.4', '-pix_fmt', 'yuv420p', at('matinee/Night (1950).mp4')]);
-    drop(); const first = lib(), [f] = first.films, reel = (g) => at(`reels/blocks/${g.id}.${g.stamp}.reel`); assert.ok(f.made); const { made, ...before } = f; fs.writeFileSync(at('library.json'), JSON.stringify({ ...first, films: [before] })); fs.writeFileSync(at(`originals/${f.id}.${f.stamp}.mp4`), 'the original');
+    drop(); const first = lib(), [f] = first.films, reel = (g) => at(`reels/two-tone/${g.id}.${g.stamp}.reel`); assert.ok(f.made); const { made, ...before } = f; fs.writeFileSync(at('library.json'), JSON.stringify({ ...first, films: [before] })); fs.writeFileSync(at(`originals/${f.id}.${f.stamp}.mp4`), 'the original');
+    for (const l of ['four-own', 'fine-four']) fs.rmSync(at('reels/' + l), { recursive: true }); fs.mkdirSync(at('reels/edges')); fs.writeFileSync(at('reels/edges/old-film.a1.reel'), '');
     assert.match(drop(), /Night: ready/); const [g] = lib().films; assert.equal(g.made, made); assert.notEqual(g.stamp, f.stamp); assert.equal(fs.statSync(reel(g)).size, fs.statSync(reel(f)).size);      // the old reels stay for a server still playing them
+    for (const l of LOOKS) assert.ok(fs.existsSync(at(`reels/${l}/${g.id}.${g.stamp}.reel`)), l); assert.ok(!fs.existsSync(at('reels/edges/old-film.a1.reel')), 'reels of a screen that has gone are cleared away');
     assert.equal(fs.readFileSync(at(`originals/${g.id}.${g.stamp}.mp4`), 'utf8'), 'the original'); assert.doesNotMatch(drop(), /ready/); assert.equal(lib().films[0].stamp, g.stamp);
   } finally { fs.rmSync(data, { recursive: true, force: true }); }
 });

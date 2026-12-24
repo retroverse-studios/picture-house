@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SCREENS, MAGIC } from './reel.js';
 
 export const TOP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DATA = process.env.DATA ? path.resolve(process.env.DATA) : path.join(TOP, 'data');
 export const LIBRARY = process.env.LIBRARY ?? path.join(DATA, 'library.json');
@@ -20,7 +21,7 @@ export function programme() {
   return p;
 }
 // The original film as ordinary video, as long as its reels. Always in the data folder: they are too big for the repo
-export const originalPath = (f) => path.join(DATA, 'originals', `${f.id}${f.stamp ? '.' + f.stamp : ''}.mp4`), hasOriginal = (f) => !f.guide && !f.strip && f.original !== false;
+export const originalPath = (f) => path.join(DATA, 'originals', `${f.id}${f.stamp ? '.' + f.stamp : ''}.mp4`), hasOriginal = (f) => !f.guide && !f.photo && f.original !== false;
 // A starter film's own file, if it is here
 export const sourceOf = (f) => { const name = f.id + path.extname(new URL(f.from).pathname).replace('.zip', '.mp4'), here = path.join(TOP, 'films', name), there = path.join(DATA, 'starters', name); return !fs.existsSync(here) && fs.existsSync(there) ? there : here; };
 // REELS: another place for the starter films' reels, to try something out beside the real ones
@@ -28,3 +29,12 @@ const reelIn = (f, folder) => path.join(f.stamp ? DATA : process.env.REELS ? pat
 // Fine cells was called MovieCart until December 2026. Films dropped before then have their reels in a folder of that name
 export const OLD = { 'fine-cells': 'moviecart' };
 export const reelPath = (f, look) => { const here = reelIn(f, look), old = f.stamp && OLD[look] && reelIn(f, OLD[look]); return old && !fs.existsSync(here) && fs.existsSync(old) ? old : here; };
+// The four-tone screens came later than the films dropped in before them. Until the converter has made such a film
+// again, they show it as the screen they grew from does: the same picture in both turns
+const BEFORE = { 'four-own': 'two-tone', 'fine-four': 'fine-cells' };
+export function openReel(f, look) {
+  const from = f.stamp && BEFORE[look] && !fs.existsSync(reelPath(f, look)) ? BEFORE[look] : look, { size } = SCREENS[from], times = SCREENS[look].size / size, fd = fs.openSync(reelPath(f, from));
+  const piece = (at, long) => { const b = Buffer.alloc(long), got = fs.readSync(fd, b, 0, long, at); return got === long ? b : b.subarray(0, got); }, pictures = (fs.fstatSync(fd).size - 4) / size, close = () => fs.closeSync(fd);
+  if (piece(0, 4).toString('latin1') !== MAGIC || !Number.isInteger(pictures)) { close(); throw new Error(`${from}/${f.id} is not a reel`); }
+  return { pictures, close, read(at, count) { const b = piece(4 + at * size, Math.max(0, Math.min(count, pictures - at)) * size); return times === 1 ? b : Buffer.concat(Array.from({ length: (b.length / size) * times }, (_, i) => b.subarray(Math.floor(i / times) * size, (Math.floor(i / times) + 1) * size))); } };
+}

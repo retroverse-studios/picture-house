@@ -45,7 +45,7 @@ export function draft(file, { extra = {}, medley }) {
   if (!dots) throw new Error('no pictures could be read'); const strong = sum / dots, one = sum ? Math.hypot(cx, cy) / sum : 1, colour = strong > 9 && one < 0.93, dark = light / dots < 75;
   const who = { ...named(file), ...extra }, looks = ['Sunset', 'Orange', 'Violet', 'Blue', 'Green', 'Red'], pick = [...who.title].reduce((s, c) => s + c.codePointAt(0), 0);
   const filter = (colour ? '' : 'hue=s=0,') + (dark ? 'eq=gamma=1.3,' : '');
-  const f = { card: cardOf(who.title), look: colour ? looks[pick % looks.length] : 'Silver', hue: colour ? 'all' : 0, ink: colour ? 'Orange on black' : 'White on black', ...(colour ? { colour: 1.4 } : {}), contrast: colour ? 0.1 : 0.35, crop, ...(filter ? { filter } : {}), ...who };
+  const f = { card: cardOf(who.title), look: colour ? looks[pick % looks.length] : 'Silver', crop, ...(filter ? { filter } : {}), ...who };
   // `keep` is the stretch of the film to use. Cuts or scenes from the .json file are left as they are
   const [from, to] = extra.keep ? [extra.keep[0], Math.min(extra.keep[1], long)] : [0, long]; if (!(to - from > 1)) throw new Error('nothing is left after the cut'); delete f.keep; if (extra.keep) f.kept = true;
   const parts = f.scenes || extra.cuts ? null : partsFor(from, to, changeIn(file)); if (parts) f.cuts = [parts[0]];

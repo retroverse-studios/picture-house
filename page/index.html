@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The All-Day Picture House</title>
-<meta name="description" content="Old films as an Atari 2600 would show them, playing round the clock on five screens, each with a look of its own.">
+<meta name="description" content="Old films as an Atari 2600 would show them, playing round the clock on four screens, each with a look of its own.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0b0e'/%3E%3Cpath fill='%23fcfc54' d='M2 4h12v8H2z'/%3E%3C/svg%3E">
 <style>
   body { margin: 0; background: #0b0b0e; color: #ecebe4; font: 17px/1.6 system-ui, sans-serif; }
@@ -27,8 +27,8 @@
   <canvas id="tv" width="40" height="192" role="img" aria-label="A film, playing"></canvas>
   <p id="title">Finding your seat&hellip;</p><p id="next"></p>
   <p class="do"><button id="sound" type="button" aria-pressed="false">Turn the sound on</button> <a id="original" class="button" hidden target="_blank" rel="noopener">Watch the original film</a></p>
-  <p>Old films as an Atari 2600 would show them, playing round the clock. The five film screens show the same film at the same moment, each in a look of its own, so you can change channels in the middle of a scene and compare them. The channel numbers are the same on the television in <a href="https://switchbox.retroverse.studio/">Switchbox</a>, where channel 2/3 is the games console.</p>
-  <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Edges suit a terminal best. There is no sound there.</p>
+  <p>Old films as an Atari 2600 would show them, playing round the clock. The four film screens show the same film at the same moment, each in a look of its own, so you can change channels in the middle of a scene and compare them. The channel numbers are the same on the television in <a href="https://switchbox.retroverse.studio/">Switchbox</a>, where channel 2/3 is the games console.</p>
+  <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Four-tone suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
   <h2>What's on</h2>
   <table id="guide"></table>
@@ -38,8 +38,8 @@
   <p>The programme guide has the story of each film, some background, and where to find the original: <a href="/guide">read it here</a>, or <a href="/picture-house-guide.pdf" download>download it as a PDF</a> to print or keep.</p>
   <h2>The channels</h2>
   <dl id="looks"></dl>
-  <p>On a console, every screen but Blocks flickers: each dot is lit in every other TV frame. This page shows the average, which is about what an eye sees. It plays 12 pictures a second on every screen.</p>
-  <p>Fine cells is our own look, inspired by <a href="https://github.com/lodefmode/moviecart">MovieCart</a>, by Lodef Mode. MovieCart came first and does far more than we do. Our program lays its pictures out the same way and uses none of its code. The other new looks come from our <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a>, where you can save films as cartridges or make one from your own clip. It also says <a href="https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md">whose methods the looks use</a>.</p>
+  <p>On a console every film screen flickers: each dot is lit in every other TV frame. The two with four tones flicker more, as they show two pictures in turn. This page shows the average, which is about what an eye sees. It plays 12 pictures a second on every screen.</p>
+  <p>Fine cells is our own look, inspired by <a href="https://github.com/lodefmode/moviecart">MovieCart</a>, by Lodef Mode. MovieCart came first and does far more than we do. Our program lays its pictures out the same way and uses none of its code. All four looks come from our <a href="https://film-to-atari.retroverse.studio/">Film to Atari</a>, which has more of them, and where you can save films as cartridges or make one from your own clip. It also says <a href="https://github.com/retroverse-studios/film-to-atari/blob/main/METHODS.md">whose methods the looks use</a>.</p>
   <h2>The films</h2>
   <ul id="films"></ul>
   <p>All but two are in the public domain in the United States, as far as we can tell. <i>Big Buck Bunny</i> is &copy; copyright 2008, Blender Foundation / <a href="https://peach.blender.org/">www.bigbuckbunny.org</a>, with music by Jan Morgenstern. <i>Caminandes: Llamigos</i> is by the <a href="https://studio.blender.org/films/caminandes-3/">Blender Institute</a>, 2016. Both are under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. We redrew both in the console's colours, and the short versions are cut. The moonwalk is NASA's film, and NASA has no part in this site. Nor has Disney. We wrote the story cards in <i>The General</i>. The dancer's colours come from the hand-painted film. The colours of the other old films are ours. The sound is what an ordinary cartridge can play under a picture: 16 levels, 7,850 times a second. The tunes are old songs, out of copyright, played by a small program. A film that was made with sound has its own. The others were made as silent films.</p>

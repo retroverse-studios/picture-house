@@ -50,10 +50,9 @@
   ],
   "screens": [
     {"id": "two-tone", "channel": 4, "name": "Two-tone", "about": "96 dots across, with the film's own light and dark colour on each pair of lines. An ordinary cartridge can show this."},
-    {"id": "blocks", "channel": 5, "name": "Blocks", "about": "40 blocks across and 192 lines down, with two colours on each line. No flicker. An ordinary cartridge can show this."},
-    {"id": "edges", "channel": 6, "name": "Edges", "about": "96 dots across, and only the outlines. An ordinary cartridge can show this."},
-    {"id": "colour-cells", "channel": 7, "name": "Colour cells", "about": "96 dots across, with four colours on each pair of lines, shared among blocks of 8 dots. The idea is from MovieCart, but an ordinary cartridge can show this."},
-    {"id": "fine-cells", "channel": 8, "name": "Fine cells", "about": "80 dots across and 96 lines, with a colour for every 8 dots of every line. Inspired by MovieCart, by Lodef Mode, and laid out the same way, with none of its code. It needs special hardware like his: a cartridge with a processor and a memory card inside."}
+    {"id": "four-own", "channel": 5, "name": "Four-tone", "about": "The same size as Two-tone, with four tones of the film's own colours on each pair of lines. Two pictures are shown in turn, and your eye adds them up. An ordinary cartridge can show this, with more flicker."},
+    {"id": "fine-cells", "channel": 6, "name": "Fine cells", "about": "80 dots across and 96 lines, with a colour for every 8 dots of every line. Inspired by MovieCart, by Lodef Mode, and laid out the same way, with none of its code. It needs special hardware like his: a cartridge with a processor and a memory card inside."},
+    {"id": "fine-four", "channel": 7, "name": "Fine cells, four tones", "about": "Fine cells with a bright and a dimmer colour for every 8 dots, in two pictures shown in turn. It is smoother, and on a television it flickers more. It needs the same special hardware."}
   ],
   "films": [
     {
@@ -165,10 +164,8 @@
         "GENERAL"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://archive.org/download/The_General_Buster_Keaton/The_General_512kb.mp4",
       "page": "https://archive.org/details/The_General_Buster_Keaton",
-      "ink": "White on black",
       "scenes": [
         {
           "say": [
@@ -263,7 +260,6 @@
           ]
         }
       ],
-      "contrast": 0.35,
       "clip": 95,
       "sound": {
         "name": "A medley of old tunes on the piano",
@@ -317,12 +313,10 @@
         "THE HORSE"
       ],
       "look": "Sunset",
-      "strip": "../2600-goggles/site/img/horse-2600.png",
       "times": 14,
       "page": "https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion_high_res.jpg",
       "photo": "../film-to-atari/films/horse-in-motion.jpg",
       "tint": "Amber",
-      "ink": "Orange on black",
       "sound": {
         "name": "Hoofbeats",
         "hooves": true
@@ -337,13 +331,10 @@
         "THE TRAIN"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Arrival_of_a_Train_at_La_Ciotat_%28The_Lumi%C3%A8re_Brothers%2C_1895%29.webm",
       "page": "https://commons.wikimedia.org/wiki/File:Arrival_of_a_Train_at_La_Ciotat_(The_Lumi%C3%A8re_Brothers,_1895).webm",
       "start": 4.2,
-      "length": 44,
-      "contrast": 0.35,
-      "ink": "White on black"
+      "length": 44
     },
     {
       "id": "dance",
@@ -356,14 +347,9 @@
         "DANCE"
       ],
       "look": "Violet",
-      "hue": "all",
       "from": "https://upload.wikimedia.org/wikipedia/commons/3/34/Annabelle_Serpentine.ogv",
       "page": "https://commons.wikimedia.org/wiki/File:Annabelle_Serpentine.ogv",
       "start": 4.2,
-      "contrast": 0.5,
-      "brightness": -0.3,
-      "colour": 1.6,
-      "ink": "Orange on black",
       "sound": {
         "name": "Daisy Bell, Harry Dacre, 1892",
         "tune": {
@@ -383,10 +369,8 @@
         "DANCE"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://archive.org/download/videoplayback-5_20260207/videoplayback-5.mp4",
       "page": "https://archive.org/details/videoplayback-5_20260207",
-      "ink": "White on black",
       "cuts": [
         [
           24,
@@ -394,7 +378,6 @@
         ]
       ],
       "crop": "480:336:0:12",
-      "contrast": 0.35,
       "clip": 95,
       "sound": {
         "name": "The film's own music, by Carl Stalling",
@@ -412,13 +395,11 @@
         "THE MOON"
       ],
       "look": "Blue",
-      "hue": 9,
       "from": "https://archive.org/download/Levoyagedanslalune/Le_voyage_dans_la_lune_A_trip_to_the_moon__Georges_Mlis_1902_512kb.mp4",
       "page": "https://commons.wikimedia.org/wiki/File:Le_Voyage_dans_la_Lune_(Georges_M%C3%A9li%C3%A8s,_1902).ogv",
       "start": 352.5,
       "length": 18,
       "tint": "Blue",
-      "ink": "Yellow on black",
       "sound": {
         "name": "In the Good Old Summer Time, George Evans, 1902",
         "tune": {
@@ -427,10 +408,7 @@
           "chords": "Bb | Bb | Bb | Bb | F | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | F"
         }
       },
-      "untinted": [
-        "colour-cells",
-        "fine-cells"
-      ]
+      "untinted": true
     },
     {
       "id": "moonwalk",
@@ -441,10 +419,8 @@
         "MOONWALK"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://images-assets.nasa.gov/video/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795~mobile.mp4",
       "page": "https://images.nasa.gov/details/KSC-20090716-MH-NAS01-0001-Apollo_11_Restored_Moonwalk-HM_795",
-      "ink": "White on black",
       "cuts": [
         [
           95,
@@ -460,7 +436,6 @@
         ]
       ],
       "crop": "240:168:40:6",
-      "contrast": 0.35,
       "clip": 100,
       "sound": {
         "name": "The astronauts and Houston",
@@ -478,7 +453,6 @@
         "ROBBERY"
       ],
       "look": "Orange",
-      "hue": 2,
       "from": "https://upload.wikimedia.org/wikipedia/commons/b/be/Edwin_Stanton_Porter_The_Great_Train_Robbery_%281903%29_-_Final_Scene.webm",
       "page": "https://commons.wikimedia.org/wiki/File:Edwin_Stanton_Porter_The_Great_Train_Robbery_(1903)_-_Final_Scene.webm",
       "cuts": [
@@ -492,7 +466,6 @@
         ]
       ],
       "crop": "720:493:290:20",
-      "ink": "Orange on black",
       "tint": "Amber",
       "sound": {
         "name": "When Johnny Comes Marching Home, Patrick S. Gilmore, 1863",
@@ -515,7 +488,6 @@
         "GORIE"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://upload.wikimedia.org/wikipedia/commons/2/20/Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv",
       "page": "https://commons.wikimedia.org/wiki/File:Fantasmagorie1908FirstCartoonEver-swh448fld1g.ogv",
       "cuts": [
@@ -529,7 +501,6 @@
         ]
       ],
       "crop": "380:260:76:18",
-      "ink": "White on black",
       "sound": {
         "name": "Sur le Pont d'Avignon, French, traditional",
         "tune": {
@@ -548,7 +519,6 @@
         "GERTIE"
       ],
       "look": "Green",
-      "hue": 12,
       "from": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Gertie_the_Dinosaur.ogv",
       "page": "https://commons.wikimedia.org/wiki/File:Gertie_the_Dinosaur.ogv",
       "cuts": [
@@ -558,7 +528,6 @@
         ]
       ],
       "crop": "580:397:36:40",
-      "ink": "Green on black",
       "tint": "Green",
       "sound": {
         "name": "It's a Long Way to Tipperary, Jack Judge and Harry Williams, 1912",
@@ -568,8 +537,6 @@
           "chords": "Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb | Bb | Bb | Bb | Bb:1 G:1 | C | F | F | F | Bb | Bb | Bb | Bb | Eb | Eb | Bb | Bb"
         }
       },
-      "contrast": 0.5,
-      "brightness": 0.1,
       "lines": true
     },
     {
@@ -582,10 +549,8 @@
         "WILLIE"
       ],
       "look": "Silver",
-      "hue": 0,
       "from": "https://upload.wikimedia.org/wikipedia/commons/2/20/Steamboat_Willie_%28Oswald_2007_DVD_version%29.webm",
       "page": "https://commons.wikimedia.org/wiki/File:Steamboat_Willie_(Oswald_2007_DVD_version).webm",
-      "ink": "White on black",
       "cuts": [
         [
           15,
@@ -593,7 +558,6 @@
         ]
       ],
       "crop": "490:400:115:50",
-      "contrast": 0.35,
       "clip": 10,
       "sound": {
         "name": "The film's own music and voices",
@@ -610,7 +574,6 @@
         "COVER"
       ],
       "look": "Green",
-      "hue": 12,
       "from": "https://archive.org/download/DuckandC1951/DuckandC1951.mp4",
       "page": "https://archive.org/details/DuckandC1951",
       "cuts": [
@@ -620,7 +583,6 @@
         ]
       ],
       "crop": "368:418:0:42",
-      "ink": "Green on black",
       "tint": "Green",
       "sound": {
         "name": "The film's own narrator",
@@ -637,17 +599,14 @@
         "STICKS"
       ],
       "look": "Green",
-      "hue": "all",
       "from": "https://archive.org/download/Fiddlesticks1930UbIwerks/Fiddlesticks%201930%20%20Ub%20Iwerks.mp4",
       "page": "https://archive.org/details/Fiddlesticks1930UbIwerks",
-      "ink": "Green on black",
       "cuts": [
         [
           10,
           350
         ]
       ],
-      "colour": 1.4,
       "sound": {
         "name": "The film's own music",
         "music": true
@@ -663,7 +622,6 @@
         "BUNNY"
       ],
       "look": "Sunset",
-      "hue": "all",
       "from": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip",
       "page": "https://peach.blender.org/",
       "cuts": [
@@ -673,8 +631,6 @@
         ]
       ],
       "crop": "263:180:28:0",
-      "colour": 1.4,
-      "ink": "White on black",
       "sound": {
         "name": "The film's own music, by Jan Morgenstern",
         "music": true
@@ -689,10 +645,8 @@
         "LLAMIGOS"
       ],
       "look": "Orange",
-      "hue": "all",
       "from": "https://video.blender.org/download/web-videos/23f3ef79-15dc-44c5-aa45-cf92e78a4509-360.mp4",
       "page": "https://studio.blender.org/films/caminandes-3/",
-      "ink": "Orange on black",
       "cuts": [
         [
           4,
@@ -700,7 +654,6 @@
         ]
       ],
       "crop": "514:360:63:0",
-      "colour": 1.4,
       "clip": 60,
       "sound": {
         "name": "The film's own music and sounds",

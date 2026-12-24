@@ -1,6 +1,6 @@
 // The all-day picture house. One clock and one programme, on several screens, each with a look of its own.
 //   curl -N localhost:8606        the film, in a terminal (80 by 24 or bigger)
-//   curl -N localhost:8606/edges  the same moment on another screen
+//   curl -N localhost:8606/four-own  the same moment on another screen
 //   curl localhost:8606/test-card  the test card, once
 //   nc localhost 8607             the same for telnet, or anything that opens a plain connection
 //   http://localhost:8606         a page for a browser
@@ -10,8 +10,8 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import { SCREENS, MAGIC, whatsOn } from './reel.js';
-import { programme, reelPath, originalPath, hasOriginal, DATA, LIBRARY, OLD } from './library.js';
+import { SCREENS, whatsOn } from './reel.js';
+import { programme, reelPath, openReel, originalPath, hasOriginal, DATA, LIBRARY, OLD } from './library.js';
 import { shrink, shrinkStill, draw, goodbye } from './terminal.js';
 
 const env = (name, or) => Number(process.env[name] ?? or), here = (p) => new URL('../' + p, import.meta.url);
@@ -19,24 +19,18 @@ const PORT = env('PORT', 8606), TELNET = env('TELNET_PORT', 8607), MOST = env('M
 const PROXY = process.env.BEHIND_PROXY === '1', SLOW = 128 * 1024, SITE = process.env.SITE ?? `localhost:${PORT}`;
 
 // Reels and sound stay on the disk, and are read a piece at a time
-function load(f, look) {
-  const fd = fs.openSync(reelPath(f, look)), n = (fs.fstatSync(fd).size - 4) / SCREENS[look].size;
-  if (piece(fd, 0, 4).toString('latin1') !== MAGIC || !Number.isInteger(n)) throw new Error(`${look}/${f.id} is not a reel`);
-  return { reel: fd, n };
-}
-function piece(fd, at, long) { const b = Buffer.alloc(long), got = fs.readSync(fd, b, 0, long, at); return got === long ? b : b.subarray(0, got); }
-const pictures = (f, look, from, count) => { const { size } = SCREENS[look]; return piece(f.reels[look], 4 + from * size, Math.min(count, f.pictures - from) * size); };
+const pictures = (f, look, from, count) => f.reels[look].read(from, count);
 function open() {
   const { rate, screens, plain, zone, sessions: list, films: all } = programme(), opened = [];
   try {
     const films = all.map((f) => {
       const reels = {}; let long;
-      for (const { id: look } of screens) { const { reel, n } = load(f, look); opened.push(reel); if ((long ??= n) !== n) throw new Error(`${look}/${f.id} is not as long as the others`); reels[look] = reel; }
+      for (const { id: look } of screens) { const reel = openReel(f, look), n = reel.pictures; opened.push(reel); if ((long ??= n) !== n) throw new Error(`${look}/${f.id} is not as long as the others`); reels[look] = reel; }
       const { id, title, year, by, page, guide, about, instead, part, parts, kept } = f; return { id, instead, part, parts, kept, title, year, by, page: /^https?:\/\//.test(page ?? '') ? page : undefined, guide, about, original: hasOriginal(f) && fs.existsSync(originalPath(f)), video: originalPath(f), dropped: f.dropped, pictures: long, sound: f.sound?.name, reels, track: f.sound && fs.statSync(reelPath(f, 'sound')) && reelPath(f, 'sound') };
     });
     const sessions = list.map((s) => ({ ...s, films: s.films.map((id) => { const i = films.findIndex((f) => f.id === id); if (i < 0) throw new Error(`${s.id}: no film called ${id}`); return i; }) })), version = Date.now().toString(36);
     return { rate, screens, plain, films, sessions, zone: zone.hours, version, opened, about: JSON.stringify({ version, rate, plain, zone, sessions, screens, films: films.map(({ reels, track, video, ...f }) => f) }) };
-  } catch (e) { opened.forEach((fd) => fs.closeSync(fd)); throw e; }
+  } catch (e) { opened.forEach((r) => r.close()); throw e; }
 }
 let house = open(); const { rate, screens, plain } = house;
 const PART = 240;                                          // the most pictures a browser may ask for at once
@@ -48,7 +42,7 @@ const said = () => `${house.films.filter((f) => !f.guide).length} films on ${scr
 const when = () => [LIBRARY, DATA + '/originals'].map((p) => fs.statSync(p, { throwIfNoEntry: false })?.mtimeMs).join(); let read = when();
 setInterval(() => {
   const now = when(); if (now === read) return; read = now;
-  try { const was = house; house = open(); last.clear(); was.opened.forEach((fd) => fs.closeSync(fd)); console.log('New programme. ' + said()); } catch (e) { console.error('The new programme was left out: ' + e.message); }
+  try { const was = house; house = open(); last.clear(); was.opened.forEach((r) => r.close()); console.log('New programme. ' + said()); } catch (e) { console.error('The new programme was left out: ' + e.message); }
 }, 3000);
 
 const seats = new Set(), last = new Map();               // last, for each screen: { key, small, text }
@@ -110,8 +104,9 @@ function printed(list) {
   const clock = (t) => new Date(Date.parse(t) + house.zone * 3600000).toISOString().slice(11, 16); let show = '';
   return `The All-Day Picture House. Times are ${JSON.parse(house.about).zone.name} time.\n` + list.map((x) => `${x.show === show ? '' : `\n${(show = x.show)}\n`}  ${clock(x.starts)}  ${x.title}${x.year ? `, ${x.year}` : ''}\n`).join('');
 }
-// A screen's old name still works in an address
-const named = (path) => { for (const [now, was] of Object.entries(OLD)) { if (path === '/' + was) return '/' + now; if (path.startsWith(`/reels/${was}/`)) return `/reels/${now}/` + path.slice(`/reels/${was}/`.length); } return path; };
+// A screen's old name still works in an address, and one that has gone leads to the plain address
+const GONE = ['/blocks', '/edges', '/colour-cells'];
+const named = (path) => { if (GONE.includes(path)) return '/'; for (const [now, was] of Object.entries(OLD)) { if (path === '/' + was) return '/' + now; if (path.startsWith(`/reels/${was}/`)) return `/reels/${now}/` + path.slice(`/reels/${was}/`.length); } return path; };
 const web = http.createServer((q, a) => {
   const url = new URL(q.url, 'http://x'), path = named(url.pathname), look = path === '/' ? plain : screens.find((s) => path === '/' + s.id)?.id, send = (code, type, body, more = {}) => { a.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', ...more }); a.end(q.method === 'HEAD' ? undefined : body); };
   if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'text/plain', 'Only watching here.\n');
