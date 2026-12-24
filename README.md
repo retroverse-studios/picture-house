@@ -2,6 +2,8 @@
 
 *Old films as an Atari 2600 would show them, playing round the clock.*
 
+Imagine it is 1977. You have an Atari and a television, and the television shows only what the Atari sends it. This is how a film would look.
+
 Three shows a day, one clock, four screens. Every screen shows the same film at the same moment, each in a look of its own. Watch in a browser, with sound, or in a terminal of 80 columns by 24 rows or bigger.
 
 ```

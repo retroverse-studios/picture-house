@@ -17,17 +17,19 @@
   nav a[aria-current] { background: #fcfc54; color: #0b0b0e; border-color: #fcfc54; } :focus-visible { outline: 3px solid #8cc4f5; outline-offset: 2px; }
   td { padding: 2px 18px 2px 0; vertical-align: top; } td:first-child { white-space: nowrap; color: #aaa9b3; font-variant-numeric: tabular-nums; } tr.on td { color: #fcfc54; font-weight: 700; } .do { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; } [hidden] { display: none; } dt { font-weight: 700; margin-top: 10px; } dd { margin: 0; }
   #title { font-weight: 700; margin: 14px 0 0; font-size: 20px; } #next { margin: 0 0 26px; color: #aaa9b3; }
+  #idea { margin: -8px 0 18px; }
   h2 { font-size: 21px; margin: 34px 0 6px; }
   .line { background: #1d1d25; padding: 12px 14px; overflow-x: auto; } a { color: #8cc4f5; }
 </style>
 </head>
 <body><main>
   <h1>The All-Day Picture House</h1>
+  <p id="idea">Imagine it is 1977. You have an Atari and a television, and the television shows only what the Atari sends it. This is how a film would look.</p>
   <nav id="screens" aria-label="Channels"></nav>
   <canvas id="tv" width="40" height="192" role="img" aria-label="A film, playing"></canvas>
   <p id="title">Finding your seat&hellip;</p><p id="next"></p>
   <p class="do"><button id="sound" type="button" aria-pressed="false">Turn the sound on</button> <a id="original" class="button" hidden target="_blank" rel="noopener">Watch the original film</a></p>
-  <p>Old films as an Atari 2600 would show them, playing round the clock. The four film screens show the same film at the same moment, each in a look of its own, so you can change channels in the middle of a scene and compare them. The channel numbers are the same on the television in <a href="https://switchbox.retroverse.studio/">Switchbox</a>, where channel 2/3 is the games console.</p>
+  <p>The films play round the clock. The pictures keep to the colours and dots a real Atari 2600 can draw. The part we stretch is the cartridge: nobody had one in 1977 that could hold a whole film. The four film screens show the same film at the same moment, each in a look of its own, so you can change channels in the middle of a scene and compare them. The channel numbers are the same on the television in <a href="https://switchbox.retroverse.studio/">Switchbox</a>, where channel 2/3 is the games console.</p>
   <p>You can also watch this screen in a terminal, 80 columns by 24 rows or bigger. Press Ctrl-C to leave. Two-tone and Four-tone suit a terminal best. There is no sound there.</p>
   <p class="line"><code id="line">curl -N localhost:8606</code></p>
   <h2>What's on</h2>
